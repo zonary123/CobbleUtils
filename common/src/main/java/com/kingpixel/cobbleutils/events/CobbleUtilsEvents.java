@@ -32,6 +32,11 @@ public class CobbleUtilsEvents {
   public static final EventChannel<EventShearEntity> SHEAR_ENTITY_EVENT = new EventChannel<>();
   public static final EventChannel<EventItemStack> SHEEP_SHEAR_EVENT = new EventChannel<>();
   public static final EventChannel<EventItemStack> SMITHING_TABLE_EVENT = new EventChannel<>();
+  public static final EventChannel<EventItemStack> ANVIL_EVENT = new EventChannel<>();
+  public static final EventChannel<EventItemStack> TOTEM_USE_EVENT = new EventChannel<>();
+  public static final EventChannel<EventCureZombieVillager> CURE_ZOMBIE_VILLAGER_EVENT = new EventChannel<>();
+  public static final EventChannel<EventTargetHit> TARGET_HIT_EVENT = new EventChannel<>();
+  public static final EventChannel<EventBeacon> BEACON_EVENT = new EventChannel<>();
 
   // CRAFTING EVENT
   public static final EventChannel<EventItemStack> CRAFTING_EVENT = new EventChannel<>();

@@ -1,10 +1,12 @@
 package com.kingpixel.cobbleutils.api;
 
+import com.kingpixel.cobbleutils.CobbleUtils;
 import com.kingpixel.cobbleutils.Model.conditions.Condition;
 import com.kingpixel.cobbleutils.Model.conditions.util.ConditionUtils;
 import com.kingpixel.cobbleutils.adapter.ConditionAdapter;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -67,12 +69,13 @@ public class ConditionApi {
    * @return A list of default Condition instances.
    */
   public static List<Condition> getDefaultConditions() {
-    List<Condition> conditions = new java.util.ArrayList<>();
+    List<Condition> conditions = new ArrayList<>();
     for (Class<? extends Condition> clazz : ConditionAdapter.getRegisteredTypes().values()) {
       try {
         conditions.add(clazz.getDeclaredConstructor().newInstance());
       } catch (Exception e) {
-        // Skip conditions that cannot be instantiated with a default constructor
+        CobbleUtils.LOGGER_RAW.warn("[CobbleUtils] Could not instantiate default condition for '{}': {}. "
+            + "Ensure the class provides a public parameterless constructor.", clazz.getName(), e.getMessage());
       }
     }
     return conditions;

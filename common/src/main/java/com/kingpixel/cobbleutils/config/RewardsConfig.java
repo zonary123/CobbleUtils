@@ -36,7 +36,13 @@ public class RewardsConfig {
             rewards.put(id, itemChance);
           }
         } catch (Exception e) {
-          CobbleUtils.LOGGER_RAW.error("Error loading reward file: " + f + " - " + e.getMessage());
+          CobbleUtils.LOGGER_RAW.error("================================================================================");
+          CobbleUtils.LOGGER_RAW.error("[CobbleUtils] Failed to load reward configuration file: {}", f);
+          CobbleUtils.LOGGER_RAW.error("  Cause: {}", e.getMessage(), e);
+          CobbleUtils.LOGGER_RAW.error("  💡 Troubleshooting / Solution:");
+          CobbleUtils.LOGGER_RAW.error("   - Check JSON syntax in '{}'. Ensure braces and commas are valid.", f.getFileName());
+          CobbleUtils.LOGGER_RAW.error("   - Ensure all item identifiers and chance values are properly formatted.");
+          CobbleUtils.LOGGER_RAW.error("================================================================================");
         }
       }
     } else {

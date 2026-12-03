@@ -76,7 +76,13 @@ public class AdvancedRewardsConfig {
           TEMPLATE_REWARDS.put(id, advancedItemChance);
         }
       } catch (Exception e) {
-        CobbleUtils.LOGGER_RAW.error("Error loading/formatting reward file: " + f + " - " + e.getMessage());
+        CobbleUtils.LOGGER_RAW.error("================================================================================");
+        CobbleUtils.LOGGER_RAW.error("[CobbleUtils] Failed to load advanced reward configuration file: {}", f);
+        CobbleUtils.LOGGER_RAW.error("  Cause: {}", e.getMessage(), e);
+        CobbleUtils.LOGGER_RAW.error("  💡 Troubleshooting / Solution:");
+        CobbleUtils.LOGGER_RAW.error("   - Check JSON syntax in '{}'.", f.getFileName());
+        CobbleUtils.LOGGER_RAW.error("   - Ensure loot tables, chance values, and display items follow valid formatting.");
+        CobbleUtils.LOGGER_RAW.error("================================================================================");
       }
     }
   }

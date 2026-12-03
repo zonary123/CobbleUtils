@@ -10,7 +10,9 @@ import lombok.Getter;
 import lombok.ToString;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -97,13 +99,27 @@ public class Config {
       CobbleUtils.config = UtilsFile.readOrCreate(configPath, Config.class, Config::new);
       UtilsFile.write(configPath, CobbleUtils.config);
     } catch (Exception e) {
-      CobbleUtils.LOGGER_RAW.error("Error loading config.json: " + e.getMessage());
-      CobbleUtils.config = this;
+      CobbleUtils.LOGGER_RAW.error("================================================================================");
+      CobbleUtils.LOGGER_RAW.error("[CobbleUtils] CRITICAL: FAILED TO LOAD CONFIGURATION FILE: {}", configPath);
+      CobbleUtils.LOGGER_RAW.error("  Cause: {}", e.getMessage(), e);
+      CobbleUtils.LOGGER_RAW.error("  💡 Troubleshooting / Solution:");
+      CobbleUtils.LOGGER_RAW.error("   1. Open 'config/cobbleutils/config.json' and check for JSON syntax errors (trailing commas, quotes, brackets).");
+      CobbleUtils.LOGGER_RAW.error("   2. Validate the file content online at https://jsonlint.com");
+      CobbleUtils.LOGGER_RAW.error("   3. Your existing file has been preserved to avoid data loss.");
+      CobbleUtils.LOGGER_RAW.error("   4. Default config is loaded in-memory for this session so the server can continue booting.");
+      CobbleUtils.LOGGER_RAW.error("================================================================================");
+
       try {
-        UtilsFile.write(configPath, CobbleUtils.config);
-      } catch (Exception writeEx) {
-        CobbleUtils.LOGGER_RAW.error("Error writing config.json: " + writeEx.getMessage());
+        if (Files.exists(configPath)) {
+          Path backupPath = CobbleUtils.getPathMod().resolve("config.json.corrupted");
+          Files.copy(configPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
+          CobbleUtils.LOGGER_RAW.warn("[CobbleUtils] Saved a copy of the corrupted config to: {}", backupPath);
+        }
+      } catch (Exception backupEx) {
+        CobbleUtils.LOGGER_RAW.error("[CobbleUtils] Could not backup corrupted config file: {}", backupEx.getMessage());
       }
+
+      CobbleUtils.config = this;
     }
   }
 

@@ -10,7 +10,9 @@ import com.kingpixel.cobbleutils.util.UtilsFile;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -299,13 +301,27 @@ public class Lang {
         CobbleUtils.language.setTitlemenurewards("&eRewards Menu");
       UtilsFile.write(langPath, CobbleUtils.language);
     } catch (Exception e) {
-      CobbleUtils.LOGGER_RAW.error("Error loading lang file: " + langPath + " - " + e.getMessage());
-      CobbleUtils.language = this;
+      CobbleUtils.LOGGER_RAW.error("================================================================================");
+      CobbleUtils.LOGGER_RAW.error("[CobbleUtils] CRITICAL: FAILED TO LOAD LANGUAGE FILE: {}", langPath);
+      CobbleUtils.LOGGER_RAW.error("  Cause: {}", e.getMessage(), e);
+      CobbleUtils.LOGGER_RAW.error("  💡 Troubleshooting / Solution:");
+      CobbleUtils.LOGGER_RAW.error("   1. Open the language file '{}' and check for JSON syntax errors (quotes, missing commas).", langPath);
+      CobbleUtils.LOGGER_RAW.error("   2. Validate your language file with https://jsonlint.com");
+      CobbleUtils.LOGGER_RAW.error("   3. Your existing file has been preserved to avoid losing custom translations.");
+      CobbleUtils.LOGGER_RAW.error("   4. Default in-memory translations are active for this session.");
+      CobbleUtils.LOGGER_RAW.error("================================================================================");
+
       try {
-        UtilsFile.write(langPath, this);
-      } catch (Exception ex) {
-        CobbleUtils.LOGGER_RAW.error("Error writing lang file: " + langPath + " - " + ex.getMessage());
+        if (Files.exists(langPath)) {
+          Path backupPath = langPath.resolveSibling(langPath.getFileName().toString() + ".corrupted");
+          Files.copy(langPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
+          CobbleUtils.LOGGER_RAW.warn("[CobbleUtils] Saved a copy of the corrupted language file to: {}", backupPath);
+        }
+      } catch (Exception backupEx) {
+        CobbleUtils.LOGGER_RAW.error("[CobbleUtils] Could not backup corrupted language file: {}", backupEx.getMessage());
       }
+
+      CobbleUtils.language = this;
     }
   }
 }

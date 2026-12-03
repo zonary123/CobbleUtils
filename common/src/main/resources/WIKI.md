@@ -12,6 +12,7 @@
    - [Interactive GUI Framework (GooeyLibs2 Bridge)](#interactive-gui-framework-gooeylibs2-bridge)
    - [Placeholder Resolution Engine](#placeholder-resolution-engine)
    - [Resource & Documentation Extractor (`extractWiki`)](#resource--documentation-extractor-extractwiki)
+   - [Cobblemon TM Obtain Methods Engine (`ConditionObtainMethod`)](#cobblemon-tm-obtain-methods-engine-conditionobtainmethod)
 3. [Command & Subcommand Reference](#-command--subcommand-reference)
 4. [Permissions & Privilege Hierarchy](#-permissions--privilege-hierarchy)
 5. [In-Game Features & Portable Storage / PC](#-in-game-features--portable-storage--pc)
@@ -100,6 +101,19 @@ Every mod in the ecosystem utilizes `UtilsFile.extractWiki(Class<?> mainClass, P
 - Checks if the destination `WIKI.md` exists or requires updating.
 - Reads the bundled `WIKI.md` resource directly from inside the `.jar` file.
 - Writes the markdown manual directly into the server's `config/<modid>/` folder, ensuring administrators always have complete local documentation.
+
+### Cobblemon TM Obtain Methods Engine (`ConditionObtainMethod`)
+CobbleUtils integrates directly into Cobblemon's Technical Machine (TM) datapack pipeline (`data/<namespace>/tms/<move>.json`), enabling server owners and datapack creators to restrict TM crafting and machine availability with custom rules:
+
+- **`cobbleutils:permission`**: Restricts TM access by checking player LuckPerms or vanilla operator permissions (`PermissionObtainMethod`).
+- **`cobbleutils:condition` / `cobbleutils:conditions`**: Powers TMs with the entire CobbleUtils `Condition` framework (`ConditionObtainMethod`), allowing TM unlocks based on:
+  - **Environment**: Biomes, dimensions, altitudes, weather, and day/night cycles.
+  - **Cobblemon Party**: Specific species, party size, Pokémon levels, IV/EV properties, and types.
+  - **Player State**: Held items, inventory contents, XP levels, game modes, and potion effects.
+  - **Real Time & Logic**: Real-world schedules, date ranges, and boolean operators (`AND`, `OR`, `NOT`).
+- **Client Synchronization Safeguard**: Network serialization maps seamlessly to standard Cobblemon variants (`cobblemon:default` or `cobblemon:unlockable`), guaranteeing 100% network compatibility without client crashes or desyncs.
+
+> 📖 **Full Specification & Condition Catalog**: See the complete reference, configuration parameters, and JSON examples in [TM_OBTAIN_METHODS.md](https://github.com/zonary123/CobbleUtils/blob/1.21.1/TM_OBTAIN_METHODS.md).
 
 ---
 

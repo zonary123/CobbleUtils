@@ -6,12 +6,10 @@ import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
 import com.google.gson.JsonObject;
 import com.kingpixel.cobbleutils.Model.Animations.core.AnimationQueue;
+import com.kingpixel.cobbleutils.Model.DataBaseConfig;
+import com.kingpixel.cobbleutils.Model.DataBaseType;
 import com.kingpixel.cobbleutils.Model.Location;
-import com.kingpixel.cobbleutils.Model.properties.EvsPropertyType;
-import com.kingpixel.cobbleutils.Model.properties.IvsPropertyType;
-import com.kingpixel.cobbleutils.Model.properties.LegendaryPropertyType;
-import com.kingpixel.cobbleutils.Model.properties.MinIvsPropertyType;
-import com.kingpixel.cobbleutils.Model.properties.RandomSpeciesPropertyType;
+import com.kingpixel.cobbleutils.Model.properties.*;
 import com.kingpixel.cobbleutils.command.CommandTree;
 import com.kingpixel.cobbleutils.command.suggests.CobbleUtilsSuggests;
 import com.kingpixel.cobbleutils.config.AdvancedRewardsConfig;
@@ -25,11 +23,7 @@ import com.kingpixel.cobbleutils.database.users.UserModel;
 import com.kingpixel.cobbleutils.events.CobbleUtilsEvents;
 import com.kingpixel.cobbleutils.events.ItemRightClickEvents;
 import com.kingpixel.cobbleutils.tasks.RegistryTasks;
-import com.kingpixel.cobbleutils.util.ChatPrompt;
-import com.kingpixel.cobbleutils.util.CobbleUtilsBridgeGTS;
-import com.kingpixel.cobbleutils.util.SpawnRates;
-import com.kingpixel.cobbleutils.util.UtilsFile;
-import com.kingpixel.cobbleutils.util.UtilsLogger;
+import com.kingpixel.cobbleutils.util.*;
 import com.kingpixel.cobbleutils.util.async.AsyncContext;
 import com.kingpixel.cobbleutils.util.async.UtilsAsync;
 import com.kingpixel.cobbleutils.util.mongodb.MongoDBService;
@@ -106,10 +100,11 @@ public class CobbleUtils {
     try {
       server = (MinecraftServer) FabricLoader.getInstance().getGameInstance();
     } catch (Exception e) {
-      LOGGER_RAW.error("Failed to fetch MinecraftServer instance from FabricLoader", e);
+      LOGGER_RAW.warn("[CobbleUtils] FabricLoader.getGameInstance() is not a MinecraftServer yet (expected during early initialization). Server instance will be bound on server start.");
     }
     tasks();
     events();
+    // TM ObtainMethod registration migrated to UltraDatapacksPlus.
   }
 
   public static void load() {
@@ -120,7 +115,14 @@ public class CobbleUtils {
         new CobbleUtilsBridgeGTS();
       }
     } catch (NoClassDefFoundError | NoSuchMethodError | Exception e) {
-      LOGGER_RAW.error("Error while trying to initialize GtsEconomyProvider: " + e.getMessage());
+      LOGGER_RAW.error("================================================================================");
+      LOGGER_RAW.error("[CobbleUtils] Failed to initialize GTS economy provider!");
+      LOGGER_RAW.error("  Cause: {}", e.getMessage());
+      LOGGER_RAW.error("  💡 Troubleshooting / Solution:");
+      LOGGER_RAW.error("   - 'gtsSupport' is set to true in config.json, but the GTS mod is missing or incompatible.");
+      LOGGER_RAW.error("   - If you do not use GTS, set '\"gtsSupport\": false' in config/cobbleutils/config.json.");
+      LOGGER_RAW.error("   - If you do use GTS, ensure the correct version of GTS for Minecraft 1.21.1 is installed.");
+      LOGGER_RAW.error("================================================================================");
     }
   }
 
@@ -136,14 +138,37 @@ public class CobbleUtils {
     language.init();
     rewardsConfig.init();
     advancedRewardsConfig.init();
-    DataBaseFactory.init(config.getDatabase());
+    try {
+      DataBaseFactory.init(config.getDatabase());
+    } catch (Exception e) {
+      LOGGER_RAW.error("================================================================================");
+      LOGGER_RAW.error("[CobbleUtils] CRITICAL: Database connection failed [Type: {}]!",
+          config.getDatabase() != null ? config.getDatabase().getType() : "null");
+      LOGGER_RAW.error("  Cause: {}", e.getMessage(), e);
+      LOGGER_RAW.error("  💡 Troubleshooting / Solution:");
+      LOGGER_RAW.error("   1. Verify database credentials in config/cobbleutils/config.json:");
+      LOGGER_RAW.error("      - Host, port, user, password, and database name.");
+      LOGGER_RAW.error("      - Ensure database server is online and firewall allows the connection.");
+      LOGGER_RAW.error("   2. For SQLite/H2: Verify server process has filesystem write permissions.");
+      LOGGER_RAW.error("   3. Fallback: You can set \"type\": \"JSON\" in config.json to run locally with JSON files.");
+      LOGGER_RAW.error("   4. CobbleUtils is falling back to local JSON database for this session to keep the server running.");
+      LOGGER_RAW.error("================================================================================");
+      try {
+        LOGGER_RAW.warn("[CobbleUtils] Initializing local JSON database fallback...");
+        DataBaseConfig fallback = new DataBaseConfig();
+        fallback.setType(DataBaseType.JSON);
+        DataBaseFactory.init(fallback);
+      } catch (Exception fallbackEx) {
+        LOGGER_RAW.error("[CobbleUtils] Failed to initialize fallback JSON database: {}", fallbackEx.getMessage());
+      }
+    }
     UtilsFile.extractWiki(CobbleUtils.class, getPathMod());
   }
 
   private static void sign() {
-    info(MOD_ID, "1.3.0", "CobbleUtils");
+    info(MOD_ID, "CobbleUtils");
     LOGGER_RAW.info(
-      "§e| §6Supported economies: Impactor, BlanketEconomy, CobbleDollars, SDMEconomy, PebbleEconomy and Vault");
+        "§e| §6Supported economies: Impactor, BlanketEconomy, CobbleDollars, SDMEconomy, PebbleEconomy and Vault");
     LOGGER_RAW.info("§e+-------------------------------+");
   }
 
@@ -157,11 +182,11 @@ public class CobbleUtils {
     String authors = "Zonary123";
     if ("fabric".equals(ArchitecturyTarget.getCurrentTarget())) {
       ModContainer mod = FabricLoader.getInstance().getAllMods()
-        .stream()
-        .filter(m -> m.getMetadata().getId().equals(identifier) ||
-          m.getMetadata().getName().equals(identifier))
-        .findFirst()
-        .orElse(null);
+          .stream()
+          .filter(m -> m.getMetadata().getId().equals(identifier) ||
+              m.getMetadata().getName().equals(identifier))
+          .findFirst()
+          .orElse(null);
       if (mod != null) {
         finalVersion = mod.getMetadata().getVersion().getFriendlyString();
         finalName = mod.getMetadata().getName();
@@ -191,7 +216,14 @@ public class CobbleUtils {
         redisManager.registerHandler(new RedisUserCacheHandler());
       }
     } catch (NoClassDefFoundError | NoSuchMethodError | Exception e) {
-      LOGGER_RAW.error("Error while trying to initialize RedisManager: " + e.getMessage());
+      LOGGER_RAW.error("================================================================================");
+      LOGGER_RAW.error("[CobbleUtils] Failed to initialize Redis messaging!");
+      LOGGER_RAW.error("  Cause: {}", e.getMessage());
+      LOGGER_RAW.error("  💡 Troubleshooting / Solution:");
+      LOGGER_RAW.error("   1. Check your Redis server host, port, and password in config/cobbleutils/config.json under 'redis'.");
+      LOGGER_RAW.error("   2. Verify that your Redis server is online and reachable from this host.");
+      LOGGER_RAW.error("   3. If you run a single server (no velocity/bungee proxy cluster), set '\"redisMessaging\": false' in config.json.");
+      LOGGER_RAW.error("================================================================================");
     }
 
     try {
@@ -279,7 +311,8 @@ public class CobbleUtils {
     });
 
     PlayerEvent.PLAYER_JOIN.register((player) -> {
-      if (serverName == null || "default".equalsIgnoreCase(serverName) || "ExampleServer".equalsIgnoreCase(serverName)) {
+      if (serverName == null || "default".equalsIgnoreCase(serverName)
+          || "ExampleServer".equalsIgnoreCase(serverName)) {
         try {
           ByteArrayDataOutput output = ByteStreams.newDataOutput();
           output.writeUTF("GetServer");
@@ -405,7 +438,8 @@ public class CobbleUtils {
   }
 
   /**
-   * Checks whether Redis messaging is fully configured, initialized, and currently connected.
+   * Checks whether Redis messaging is fully configured, initialized, and
+   * currently connected.
    *
    * @return true if Redis messaging is enabled and active.
    */

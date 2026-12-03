@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.3.12] - 2026-12-03
+
+### Added
+
+- **New Quest & Reward Events**:
+  - Added support for tracking new player activities across compatible mods: repairing or renaming gear on an anvil, cheating death with a Totem of Undying, curing zombie villagers, hitting target blocks with projectiles, and activating beacon pyramids.
+- **Custom Technical Machine (TM) Unlock Requirements**:
+  - Server owners and datapack creators can now lock Cobblemon TMs behind gameplay conditions (biomes, weather, time of day, items, Pokémon party, levels, structures, and combined rules) or permissions (LuckPerms / operator levels).
+  - Supports both live rank-based access (TMs unlock/lock automatically as a player's rank changes) and permanent unlocks, with full support for unmodified vanilla Cobblemon clients.
+  - Added a ready-to-use datapack guide (`TM_OBTAIN_METHODS.md`) with examples.
+
+### Changed
+
+- **Cobblemon 1.8.4 Compatibility**:
+  - Updated compatibility for Cobblemon `1.8.4` (Minecraft `1.21.1`).
+
+### Fixed
+
+- **TM Machine Crafting Detection**: Fixed an issue where crafting TMs at a TM Machine was not detected on live servers.
+- **Fast Crop & Block Harvesting**: Fixed a timing issue when breaking multiple crops or blocks in quick succession that caused some breaks not to register.
+- **Locked TM Visibility**: Fixed an issue where restricted TMs could appear unlocked by default for players who had not met the requirements yet.
+- **TM Override Guide**: Clarified where custom TM overrides must be placed in datapacks and noted that **CobblemonPatches** is required for full TM unlock enforcement on Cobblemon `1.8.x`.
+
 ## [1.3.11] - 2026-11-15
 
 ### Fixed

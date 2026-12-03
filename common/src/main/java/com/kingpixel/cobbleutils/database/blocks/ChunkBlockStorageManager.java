@@ -86,18 +86,7 @@ public class ChunkBlockStorageManager {
 
   private static ChunkBlockData getChunkData(World world, Chunk chunk) {
     String key = getKey(world, chunk);
-    return CHUNK_CACHE.get(key, k -> {
-      ChunkBlockData initial = new ChunkBlockData();
-      UtilsFile.ASYNC.runAsync(() -> {
-        try {
-          ChunkBlockData loaded = loadChunkSync(world, chunk);
-          initial.mergeFrom(loaded);
-        } catch (Throwable t) {
-          CobbleUtils.LOGGER_RAW.warn("Failed to async load chunk: " + k, t);
-        }
-      });
-      return initial;
-    });
+    return CHUNK_CACHE.get(key, k -> loadChunkSync(world, chunk));
   }
 
   private static String getKey(World world, Chunk chunk) {

@@ -54,7 +54,7 @@ public abstract class TMMachineBlockEntityMixin extends BlockEntity {
     method = "craftTM",
     at = @At(
       value = "INVOKE",
-      target = "Lcom/cobblemon/mod/common/block/entity/TMMachineBlockEntity;playSound(Lnet/minecraft/sound/SoundEvent;FF)V"
+      target = "Lcom/cobblemon/mod/common/block/entity/TMMachineBlockEntity;playSound"
     ),
     remap = false
   )
