@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.13] - 2026-12-03
+
+### Changed
+
+- **TM Machine Hook Moved to CobblemonPatches**: Moved the TM Machine crafting detection hook out of CobbleUtils and into **CobblemonPatches** so CobbleUtils no longer modifies Cobblemon internals directly and server owners can toggle the patch in `cobblemonpatches.json`.
+
 ## [1.3.12] - 2026-12-03
 
 ### Added

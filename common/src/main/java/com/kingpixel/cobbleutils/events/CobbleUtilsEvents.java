@@ -1,7 +1,13 @@
 package com.kingpixel.cobbleutils.events;
 
+import com.cobblemon.mod.common.api.moves.MoveTemplate;
+import com.cobblemon.mod.common.api.tms.TechnicalMachine;
+import com.cobblemon.mod.common.block.entity.TMMachineBlockEntity;
 import com.kingpixel.cobbleutils.events.models.*;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 /**
  * @author Carlos Varas Alonso - 26/08/2025 14:42
@@ -44,6 +50,27 @@ public class CobbleUtilsEvents {
   public static final EventChannel<EventItemStack> SMELTING_EVENT = new EventChannel<>();
   // TM CRAFT EVENT
   public static final EventChannel<EventTMCraft> TM_CRAFT_EVENT = new EventChannel<>();
+
+  public static void emitTMCraft(
+    ServerPlayerEntity player,
+    ItemStack itemStack,
+    MoveTemplate move,
+    TechnicalMachine tm,
+    TMMachineBlockEntity blockEntity,
+    World world,
+    BlockPos pos
+  ) {
+    if (TM_CRAFT_EVENT.isEmpty()) return;
+    TM_CRAFT_EVENT.emit(EventTMCraft.builder()
+      .player(player)
+      .itemStack(itemStack)
+      .move(move)
+      .tm(tm)
+      .blockEntity(blockEntity)
+      .world(world)
+      .pos(pos)
+      .build());
+  }
 
   public static void register() {
     // Registered via mixins to support correct quantities and shift-clicking

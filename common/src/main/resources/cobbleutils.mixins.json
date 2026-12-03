@@ -8,7 +8,6 @@
   },
   "mixins": [
     "BlockMixin",
-    "TMMachineBlockEntityMixin",
     "UserCacheMixin",
     "brewing.BrewingBlockEntityMixin",
     "brewing.BrewingBlockMixin",
