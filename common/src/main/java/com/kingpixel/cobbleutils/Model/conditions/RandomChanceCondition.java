@@ -26,10 +26,5 @@ public class RandomChanceCondition extends Condition {
   public boolean check(ServerPlayerEntity player) {
     return RANDOM.nextDouble() < chance;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "Random chance (" + (chance * 100) + "%) was not met";
-  }
 }
 

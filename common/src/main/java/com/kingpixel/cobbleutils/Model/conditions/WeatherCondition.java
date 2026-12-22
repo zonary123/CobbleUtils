@@ -30,9 +30,4 @@ public class WeatherCondition extends Condition {
     }
     return requiresRaining == player.getWorld().isRaining();
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "Weather condition not met.";
-  }
 }

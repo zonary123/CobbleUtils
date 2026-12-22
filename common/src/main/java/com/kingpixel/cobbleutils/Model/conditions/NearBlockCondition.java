@@ -42,9 +42,4 @@ public class NearBlockCondition extends Condition {
 
     return false;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You must be near one of the following blocks: " + String.join(", ", blockIds);
-  }
 }

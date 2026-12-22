@@ -34,10 +34,5 @@ public class RealTimeCondition extends Condition {
       return !now.isBefore(min) || !now.isAfter(max);
     }
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "This action is only available between " + minTime + " and " + maxTime + " (real time)";
-  }
 }
 

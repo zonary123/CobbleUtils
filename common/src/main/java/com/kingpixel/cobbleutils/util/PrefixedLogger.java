@@ -4,9 +4,9 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.message.Message;
+import org.apache.logging.log4j.message.SimpleMessage;
 import org.apache.logging.log4j.spi.AbstractLogger;
 
-import java.io.Serial;
 import java.util.Objects;
 
 public class PrefixedLogger extends AbstractLogger {
@@ -107,9 +107,9 @@ public class PrefixedLogger extends AbstractLogger {
 
   @Override
   public void logMessage(String fqcn, Level level, Marker marker, Message message, Throwable t) {
-    Message prefixedMessage = new PrefixedMessage(modId, message);
-    Throwable throwable = t != null ? t : prefixedMessage.getThrowable();
-    delegate.logMessage(fqcn, level, marker, prefixedMessage, throwable);
+    Throwable throwable = t != null ? t : (message != null ? message.getThrowable() : null);
+    String formatted = "[" + modId + "] " + (message == null ? "null" : message.getFormattedMessage());
+    delegate.logMessage(fqcn, level, marker, new SimpleMessage(formatted), throwable);
   }
 
   private static AbstractLogger requireAbstractLogger(Logger delegate) {
@@ -124,42 +124,5 @@ public class PrefixedLogger extends AbstractLogger {
       return Objects.requireNonNullElse(fallback, "unknown");
     }
     return modId;
-  }
-
-  private static final class PrefixedMessage implements Message {
-    @Serial
-    private static final long serialVersionUID = 1L;
-
-    private final String modId;
-    private final Message delegate;
-
-    private PrefixedMessage(String modId, Message delegate) {
-      this.modId = normalizeModId(modId, "unknown");
-      this.delegate = delegate;
-    }
-
-    @Override
-    public String getFormattedMessage() {
-      return "[" + modId + "] " + getDelegateFormattedMessage();
-    }
-
-    @Override
-    public String getFormat() {
-      return "[" + modId + "] " + (delegate == null ? "null" : delegate.getFormat());
-    }
-
-    @Override
-    public Object[] getParameters() {
-      return delegate == null ? null : delegate.getParameters();
-    }
-
-    @Override
-    public Throwable getThrowable() {
-      return delegate == null ? null : delegate.getThrowable();
-    }
-
-    private String getDelegateFormattedMessage() {
-      return delegate == null ? "null" : delegate.getFormattedMessage();
-    }
   }
 }

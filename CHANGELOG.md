@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.14] - 2026-12-22
+
+### Added
+
+- **Translatable & Human-Friendly Condition Requirements Across All Mods**:
+  - Added a centralized `conditionMessages` map and formatting settings in the CobbleUtils language file (`lang/*.json`) covering all 35+ built-in conditions (permissions, worlds, biomes, zones, structures, nearby blocks, items, potion effects, health, hunger, XP levels, weather, in-game clock, schedules, and Cobblemon party/level filters).
+  - Item, block, potion effect, biome, world, and Pokémon requirements now automatically display clean, player-friendly translated names instead of raw internal registry IDs.
+  - Added an optional `customReason` text field to every condition (editable directly in-game by pressing **Q (Drop)** or **Middle-Click** in the Condition Editor menu, or in JSON) so server owners can write custom player-facing descriptions for advanced permissions or MoLang rules.
+  - Exposed reusable condition formatting and requirement tree helpers in `ConditionApi` so any compatible mod (such as UltraQuests) can register its own condition translations and display unified ✔/✘ requirement lists.
+
+### Fixed
+
+- **Console Log Prefix Formatting**: Simplified prefixed console message handling to avoid formatting edge cases across dependent mods.
+
 ## [1.3.13] - 2026-12-03
 
 ### Changed

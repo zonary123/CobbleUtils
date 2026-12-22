@@ -27,17 +27,5 @@ public class AndCondition extends Condition {
     if (conditions == null || conditions.isEmpty()) return true;
     return conditions.stream().allMatch(c -> c.check(player));
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    if (conditions == null || conditions.isEmpty()) return "No conditions";
-    StringBuilder sb = new StringBuilder("ALL of these must be true: ");
-    for (Condition c : conditions) {
-      if (!c.check(player)) {
-        sb.append("\n  - ").append(c.getReason(player));
-      }
-    }
-    return sb.toString();
-  }
 }
 

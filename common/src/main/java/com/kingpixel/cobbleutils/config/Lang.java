@@ -2,6 +2,7 @@ package com.kingpixel.cobbleutils.config;
 
 import com.kingpixel.cobbleutils.CobbleUtils;
 import com.kingpixel.cobbleutils.Model.ItemModel;
+import com.kingpixel.cobbleutils.Model.conditions.util.ConditionFormatter;
 import com.kingpixel.cobbleutils.ui.AdvancedRewardsGUI;
 import com.kingpixel.cobbleutils.ui.ConfirmMenu;
 import com.kingpixel.cobbleutils.ui.PartyPcMenu;
@@ -110,6 +111,15 @@ public class Lang {
   private ConfirmMenu confirmMenu;
   private StorageMenu storageMenu;
   private AdvancedRewardsGUI advancedRewardsGUI;
+
+  // Condition Requirement Formatting & Templates
+  private String conditionFormatMet;
+  private String conditionFormatUnmet;
+  private String conditionOrHeader;
+  private String conditionOrChildFormatMet;
+  private String conditionOrChildFormatUnmet;
+  private String conditionNotPrefix;
+  private Map<String, String> conditionMessages;
 
   /**
    * Constructor to generate a file if one doesn't exist.
@@ -288,6 +298,14 @@ public class Lang {
     confirmMenu = new ConfirmMenu();
     storageMenu = new StorageMenu();
     advancedRewardsGUI = new AdvancedRewardsGUI();
+
+    conditionFormatMet = ConditionFormatter.DEFAULT_FORMAT_MET;
+    conditionFormatUnmet = ConditionFormatter.DEFAULT_FORMAT_UNMET;
+    conditionOrHeader = ConditionFormatter.DEFAULT_OR_HEADER;
+    conditionOrChildFormatMet = ConditionFormatter.DEFAULT_OR_CHILD_MET;
+    conditionOrChildFormatUnmet = ConditionFormatter.DEFAULT_OR_CHILD_UNMET;
+    conditionNotPrefix = ConditionFormatter.DEFAULT_NOT_PREFIX;
+    conditionMessages = ConditionFormatter.createDefaultMessagesMap();
   }
 
   /**
@@ -299,6 +317,7 @@ public class Lang {
       CobbleUtils.language = UtilsFile.readOrCreate(langPath, Lang.class, Lang::new);
       if (CobbleUtils.language.getTitlemenurewards() == null)
         CobbleUtils.language.setTitlemenurewards("&eRewards Menu");
+      ConditionFormatter.ensureDefaults(CobbleUtils.language);
       UtilsFile.write(langPath, CobbleUtils.language);
     } catch (Exception e) {
       CobbleUtils.LOGGER_RAW.error("================================================================================");

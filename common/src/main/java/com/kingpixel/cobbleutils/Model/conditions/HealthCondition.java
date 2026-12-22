@@ -26,10 +26,5 @@ public class HealthCondition extends Condition {
     float health = player.getHealth();
     return health >= minHealth && health <= maxHealth;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "Your health must be between " + minHealth + " and " + maxHealth + " (current: " + player.getHealth() + ")";
-  }
 }
 

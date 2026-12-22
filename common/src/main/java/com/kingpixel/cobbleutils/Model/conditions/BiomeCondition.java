@@ -27,10 +27,5 @@ public class BiomeCondition extends Condition {
     return biomes.contains(biome);
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to be in one of the following biomes: " + String.join(", ", biomes);
-  }
-
 
 }

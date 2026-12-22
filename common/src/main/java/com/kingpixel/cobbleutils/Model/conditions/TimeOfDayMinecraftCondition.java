@@ -29,9 +29,4 @@ public class TimeOfDayMinecraftCondition extends Condition {
     long time = player.getWorld().getTimeOfDay() % 24000;
     return time >= minTime && time <= maxTime;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "Time condition not met.";
-  }
 }

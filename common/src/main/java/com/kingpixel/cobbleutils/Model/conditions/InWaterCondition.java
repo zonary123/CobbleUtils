@@ -23,10 +23,5 @@ public class InWaterCondition extends Condition {
   public boolean check(ServerPlayerEntity player) {
     return player.isTouchingWater() == requiresInWater;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return requiresInWater ? "You must be in water" : "You must not be in water";
-  }
 }
 

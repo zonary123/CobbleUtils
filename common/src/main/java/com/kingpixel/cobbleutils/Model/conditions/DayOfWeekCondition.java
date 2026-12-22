@@ -28,10 +28,5 @@ public class DayOfWeekCondition extends Condition {
     String today = LocalDate.now().getDayOfWeek().name();
     return days.stream().anyMatch(d -> d.equalsIgnoreCase(today));
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "This action is only available on: " + String.join(", ", days);
-  }
 }
 

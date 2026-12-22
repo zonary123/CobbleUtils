@@ -34,10 +34,4 @@ public class StructureCondition extends Condition {
     CobbleUtils.LOGGER_RAW.info("Not implemented yet, returning true for now");
     return true;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to be in one of the following structures: "
-      + String.join(", ", structures);
-  }
 }

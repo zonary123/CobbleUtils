@@ -27,10 +27,5 @@ public class DayOfMonthCondition extends Condition {
     int today = LocalDate.now().getDayOfMonth();
     return days.contains(today);
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "This action is only available on days: " + days;
-  }
 }
 

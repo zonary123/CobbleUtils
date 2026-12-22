@@ -27,10 +27,5 @@ public class YearCondition extends Condition {
     int year = Year.now().getValue();
     return years.contains(year);
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "This action is only available in years: " + years;
-  }
 }
 

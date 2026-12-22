@@ -26,8 +26,4 @@ public class StatsCondition extends Condition {
   @Override public boolean check(ServerPlayerEntity player) {
     return MinecraftUtils.getStatValue(player, typeId, statId) >= requiredValue;
   }
-
-  @Override public String getReason(ServerPlayerEntity player) {
-    return "Stats condition not implemented yet";
-  }
 }

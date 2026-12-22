@@ -30,9 +30,4 @@ public class MolangCondition extends Condition {
     return true;
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "";
-  }
-
 }

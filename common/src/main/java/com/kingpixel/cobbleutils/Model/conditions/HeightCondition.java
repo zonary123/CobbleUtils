@@ -27,10 +27,5 @@ public class HeightCondition extends Condition {
     return y >= minHeight && y <= maxHeight;
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to be between Y levels " + minHeight + " and " + maxHeight;
-  }
-
 
 }

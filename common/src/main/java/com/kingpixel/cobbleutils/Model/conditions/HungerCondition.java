@@ -26,10 +26,5 @@ public class HungerCondition extends Condition {
     int food = player.getHungerManager().getFoodLevel();
     return food >= minHunger && food <= maxHunger;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "Your hunger must be between " + minHunger + " and " + maxHunger;
-  }
 }
 

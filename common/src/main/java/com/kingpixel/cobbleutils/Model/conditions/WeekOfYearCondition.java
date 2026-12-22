@@ -28,10 +28,5 @@ public class WeekOfYearCondition extends Condition {
     int week = LocalDate.now().getDayOfYear() / 7 + 1;
     return week >= minWeek && week <= maxWeek;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "This action is only available between weeks " + minWeek + " and " + maxWeek;
-  }
 }
 

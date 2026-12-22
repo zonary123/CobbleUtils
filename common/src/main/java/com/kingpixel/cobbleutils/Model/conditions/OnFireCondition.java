@@ -23,10 +23,5 @@ public class OnFireCondition extends Condition {
   public boolean check(ServerPlayerEntity player) {
     return player.isOnFire() == requiresOnFire;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return requiresOnFire ? "You must be on fire" : "You must not be on fire";
-  }
 }
 

@@ -31,10 +31,5 @@ public class HasPokemonPartyCondition extends Condition {
     return false;
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to have a pokemon in your party that matches the filter.";
-  }
-
 
 }

@@ -30,10 +30,5 @@ public class DateRangeCondition extends Condition {
     LocalDate end = LocalDate.parse(endDate);
     return !now.isBefore(start) && !now.isAfter(end);
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "This action is only available between " + startDate + " and " + endDate;
-  }
 }
 

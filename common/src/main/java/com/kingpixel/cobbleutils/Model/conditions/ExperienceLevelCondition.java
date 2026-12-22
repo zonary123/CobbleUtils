@@ -26,10 +26,5 @@ public class ExperienceLevelCondition extends Condition {
     int level = player.experienceLevel;
     return level >= minLevel && level <= maxLevel;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "Your experience level must be between " + minLevel + " and " + maxLevel;
-  }
 }
 

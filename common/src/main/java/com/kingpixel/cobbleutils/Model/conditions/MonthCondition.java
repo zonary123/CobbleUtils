@@ -27,10 +27,5 @@ public class MonthCondition extends Condition {
     int month = LocalDate.now().getMonthValue();
     return months.contains(month);
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "This action is only available in months: " + months;
-  }
 }
 

@@ -35,10 +35,5 @@ public class HasPokemonPartyAmountCondition extends Condition {
     return count >= size;
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to have a pokemon in your party that matches the filter.";
-  }
-
 
 }

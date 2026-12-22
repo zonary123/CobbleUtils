@@ -28,10 +28,5 @@ public class GameModeCondition extends Condition {
     return gameModes.stream()
       .anyMatch(gm -> current.getName().equalsIgnoreCase(gm));
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to be in one of the following game modes: " + String.join(", ", gameModes);
-  }
 }
 

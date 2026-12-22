@@ -11,7 +11,9 @@ import com.kingpixel.cobbleutils.Model.ItemModel;
 import com.kingpixel.cobbleutils.Model.Rectangle;
 import com.kingpixel.cobbleutils.Model.conditions.Condition;
 import com.kingpixel.cobbleutils.adapter.ConditionAdapter;
+import com.kingpixel.cobbleutils.api.ConditionApi;
 import com.kingpixel.cobbleutils.util.AdventureTranslator;
+import com.kingpixel.cobbleutils.util.ChatPrompt;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
 import net.minecraft.item.ItemStack;
@@ -59,9 +61,17 @@ public final class ConditionListMenu {
         if (details != null && !details.isEmpty()) {
           lore.addAll(details);
         }
+        String preview = ConditionApi.getReason(condition, player);
+        if (preview != null && !preview.isBlank()) {
+          lore.add("§7Preview: §f" + preview);
+        }
+        if (condition.getCustomReason() != null && !condition.getCustomReason().isBlank()) {
+          lore.add("§7Custom Text: §e" + condition.getCustomReason());
+        }
 
         lore.add("");
         lore.add("§eLeft-click §7to Edit.");
+        lore.add("§6Press Q (Drop) / Middle-click §7to set Custom Text.");
         lore.add("§cRight-click §7to Delete.");
 
         item.set(DataComponentTypes.LORE, new LoreComponent(AdventureTranslator.toNativeL(lore)));
@@ -75,6 +85,23 @@ public final class ConditionListMenu {
                 player.sendMessage(Text.literal("§a[Editor] Condition removed."));
                 open(player, conditions, parentTitle, onSave);
               }
+              case THROW, MIDDLE_CLICK -> ChatPrompt.prompt(
+                player,
+                "Enter custom requirement text (or 'clear' to use default):",
+                val -> {
+                  if (val != null) {
+                    String trimmed = val.trim();
+                    if (trimmed.equalsIgnoreCase("clear") || trimmed.equalsIgnoreCase("reset") || trimmed.equalsIgnoreCase("none")) {
+                      condition.setCustomReason(null);
+                      player.sendMessage(Text.literal("§a[Editor] Custom requirement text cleared."));
+                    } else if (!trimmed.isEmpty()) {
+                      condition.setCustomReason(trimmed);
+                      player.sendMessage(Text.literal("§a[Editor] Custom requirement text updated."));
+                    }
+                  }
+                  open(player, conditions, parentTitle, onSave);
+                }
+              );
               default -> ConditionEditorRegistry.openEdit(player, condition, () -> open(player, conditions, parentTitle, onSave));
             }
           })

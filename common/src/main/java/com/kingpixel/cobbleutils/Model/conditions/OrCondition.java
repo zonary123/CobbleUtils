@@ -27,15 +27,5 @@ public class OrCondition extends Condition {
     if (conditions == null || conditions.isEmpty()) return true;
     return conditions.stream().anyMatch(c -> c.check(player));
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    if (conditions == null || conditions.isEmpty()) return "No conditions";
-    StringBuilder sb = new StringBuilder("At least ONE of these must be true: ");
-    for (Condition c : conditions) {
-      sb.append("\n  - ").append(c.getReason(player));
-    }
-    return sb.toString();
-  }
 }
 

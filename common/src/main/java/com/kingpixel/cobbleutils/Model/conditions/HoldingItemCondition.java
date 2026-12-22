@@ -38,10 +38,5 @@ public class HoldingItemCondition extends Condition {
     }
     return false;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You must be holding one of: " + String.join(", ", itemIds);
-  }
 }
 

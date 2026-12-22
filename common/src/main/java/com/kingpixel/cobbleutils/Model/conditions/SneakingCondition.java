@@ -23,10 +23,5 @@ public class SneakingCondition extends Condition {
   public boolean check(ServerPlayerEntity player) {
     return player.isSneaking() == requiresSneaking;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return requiresSneaking ? "You must be sneaking" : "You must not be sneaking";
-  }
 }
 

@@ -42,11 +42,5 @@ public class EffectCondition extends Condition {
     }
     return false;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need one of these effects: " + String.join(", ", effects)
-      + " (min amplifier: " + minAmplifier + ")";
-  }
 }
 

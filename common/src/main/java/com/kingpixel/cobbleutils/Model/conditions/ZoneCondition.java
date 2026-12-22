@@ -26,16 +26,6 @@ public class ZoneCondition extends Condition implements VisualizableCondition {
     return zone.contains(player.getBlockPos());
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    boolean insideZone = zone.contains(player.getBlockPos());
-    if (insideZone) {
-      return "Player is within the required zone";
-    }
-
-    return "Player position [" + player.getBlockPos().getX() + ", " + player.getBlockPos().getY() + ", " + player.getBlockPos().getZ() + "] is outside the required zone: " + zone;
-  }
-
 
   @Override
   public void render(ServerPlayerEntity player) {

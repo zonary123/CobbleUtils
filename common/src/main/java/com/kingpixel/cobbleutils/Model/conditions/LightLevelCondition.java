@@ -36,10 +36,5 @@ public class LightLevelCondition extends Condition {
     }
     return light >= minLight && light <= maxLight;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "Light level must be between " + minLight + " and " + maxLight + " (" + lightType + ")";
-  }
 }
 

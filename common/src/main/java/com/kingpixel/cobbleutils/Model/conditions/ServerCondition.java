@@ -27,10 +27,5 @@ public class ServerCondition extends Condition {
     return CobbleUtils.getServerName() != null && servers.contains(CobbleUtils.getServerName());
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to be on one of the following servers: " + String.join(", ", servers);
-  }
-
 
 }

@@ -26,10 +26,5 @@ public class PermissionCondition extends Condition {
     return PermissionApi.hasPermission(player, permission, 2);
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need the permission: " + permission;
-  }
-
 
 }

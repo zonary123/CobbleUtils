@@ -38,13 +38,5 @@ public class PokemonLevelCondition extends Condition {
     }
     return !anyInParty;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    if (anyInParty) {
-      return "You need at least one Pokémon between level " + minLevel + " and " + maxLevel;
-    }
-    return "All Pokémon in your party must be between level " + minLevel + " and " + maxLevel;
-  }
 }
 

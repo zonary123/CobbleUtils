@@ -38,10 +38,5 @@ public class HasItemCondition extends Condition {
     }
     return false;
   }
-
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need at least " + minAmount + " of one of: " + String.join(", ", itemIds);
-  }
 }
 

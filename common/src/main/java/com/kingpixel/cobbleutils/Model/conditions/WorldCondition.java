@@ -27,10 +27,5 @@ public class WorldCondition extends Condition {
     return worlds.contains(world);
   }
 
-  @Override
-  public String getReason(ServerPlayerEntity player) {
-    return "You need to be in one of the following worlds: " + String.join(", ", worlds);
-  }
-
 
 }
