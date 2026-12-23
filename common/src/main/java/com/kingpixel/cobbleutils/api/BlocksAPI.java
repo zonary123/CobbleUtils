@@ -10,8 +10,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * API para calcular la cantidad de bloques de cultivo o tipo columna
- * que deben recolectarse automáticamente.
+ * Utility API for inspecting crops and column-growing blocks, checking maturity,
+ * and calculating how many blocks should be harvested automatically.
  */
 public class BlocksAPI {
 
@@ -97,7 +97,11 @@ public class BlocksAPI {
   };
 
   /**
-   * Determina si el bloque es de los que crecen en columnas.
+   * Determines whether the given block grows vertically in columns
+   * (such as cactus, sugar cane, kelp, bamboo, or hearty grains).
+   *
+   * @param block the block to inspect
+   * @return {@code true} if the block is a column-growing block
    */
   public static boolean isColumnBlock(Block block) {
     return block instanceof CactusBlock
@@ -108,7 +112,10 @@ public class BlocksAPI {
   }
 
   /**
-   * Devuelve el ID del bloque.
+   * Returns the namespaced registry identifier of the given block (e.g. {@code "minecraft:wheat"}).
+   *
+   * @param block the block to resolve
+   * @return the string registry ID of the block
    */
   public static String getBlockId(Block block) {
     return Registries.BLOCK.getId(block).toString();
@@ -120,9 +127,18 @@ public class BlocksAPI {
   }
 
   /**
-   * Calcula cuántos bloques deben recolectarse automáticamente.
-   * - Columnas: cuenta todos los bloques iguales hacia arriba.
-   * - Cultivos: solo devuelve 1 si están maduros.
+   * Calculates how many blocks should be automatically counted or harvested starting at {@code pos}.
+   * <ul>
+   *   <li>For column blocks, counts contiguous matching mature blocks upward that were not placed by a player.</li>
+   *   <li>For pumpkins and melons, returns {@code 1} if not placed by a player.</li>
+   *   <li>For standard crops, returns {@code 1} if mature.</li>
+   * </ul>
+   *
+   * @param block the block being harvested
+   * @param pos   the starting block position
+   * @param state the block state at {@code pos}
+   * @param world the world containing the block
+   * @return the number of eligible blocks to count
    */
   public static int getAmount(Block block, BlockPos pos, BlockState state, World world) {
     int amount = 0;
@@ -153,6 +169,12 @@ public class BlocksAPI {
   }
 
 
+  /**
+   * Returns the default {@link ItemStack} representation for the given block.
+   *
+   * @param block the block to convert
+   * @return a default {@link ItemStack} of the block's item form
+   */
   public static ItemStack getItemStack(Block block) {
     return block.asItem().getDefaultStack();
   }

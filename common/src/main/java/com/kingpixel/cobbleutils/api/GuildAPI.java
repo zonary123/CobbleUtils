@@ -9,12 +9,18 @@ import java.util.List;
 import java.util.UUID;
 
 /**
+ * Service facade for integrating external guild plugins with CobbleUtils.
  *
  * @author Carlos Varas Alonso - 26/06/2026 16:38
  */
 public class GuildAPI {
   private static Guild GUILD;
 
+  /**
+   * Registers the active {@link Guild} backend implementation after running a basic smoke check.
+   *
+   * @param guildImpl the guild provider implementation to register
+   */
   public static void registerGuildImplementation(Guild guildImpl) {
     try {
       guildImpl.getLeader(UUID.randomUUID());
@@ -64,11 +70,25 @@ public class GuildAPI {
     return playerUUID;
   }
 
+  /**
+   * Returns the UUIDs of all members in the player's guild, or a singleton list containing the player's UUID
+   * if no guild provider is registered or the player is not in a guild.
+   *
+   * @param player the player to query
+   * @return non-null list of guild member UUIDs
+   */
   @NonNull
   public static List<UUID> getMembers(ServerPlayerEntity player) {
     return getMembers(player.getUuid());
   }
 
+  /**
+   * Returns the UUIDs of all members in the player's guild, or a singleton list containing {@code playerUUID}
+   * if no guild provider is registered or the player is not in a guild.
+   *
+   * @param playerUUID the UUID of the player to query
+   * @return non-null list of guild member UUIDs
+   */
   @NonNull
   public static List<UUID> getMembers(UUID playerUUID) {
     if (GUILD == null) return List.of(playerUUID);
@@ -77,6 +97,9 @@ public class GuildAPI {
     return List.of(playerUUID);
   }
 
+  /**
+   * Placeholder hook for auto-registering built-in guild providers.
+   */
   public static void registerGuildProviders() {
   }
 }

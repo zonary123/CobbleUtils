@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
+ * Facade for checking permissions and reading LuckPerms metadata with vanilla op-level fallback.
+ *
  * @author Carlos Varas Alonso - 06/11/2024 23:06
  */
 public class PermissionApi {
@@ -40,6 +42,14 @@ public class PermissionApi {
     return LuckPermsUtil.checkPermission(player, level, permissions);
   }
 
+  /**
+   * Checks whether an offline or online player UUID has the given permission node or op level.
+   *
+   * @param playerUUID the player's UUID
+   * @param permission the permission node to check
+   * @param level      the fallback vanilla permission level
+   * @return {@code true} if the player has the permission
+   */
   public static boolean hasPermission(UUID playerUUID, String permission, int level) {
     return LuckPermsUtil.checkPermission(playerUUID, level, permission);
   }

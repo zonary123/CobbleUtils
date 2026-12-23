@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * API for managing, checking, and describing conditions across mods.
+ * Registry and facade API for managing, checking, and describing gameplay conditions across mods.
  *
  * @author Carlos Varas Alonso
  */
@@ -46,22 +46,31 @@ public class ConditionApi {
   }
 
   /**
-   * Register a default localized message template for a condition key (or variant sub-key).
+   * Registers a default localized message template for a condition key (or variant sub-key).
    * Automatically merges missing keys into {@code CobbleUtils.language.getConditionMessages()}.
+   *
+   * @param key             the message key (typically the condition ID or a variant sub-key)
+   * @param defaultTemplate the default message template
    */
   public static void registerMessage(String key, String defaultTemplate) {
     ConditionFormatter.registerMessage(key, defaultTemplate);
   }
 
   /**
-   * Register multiple default localized message templates at once.
+   * Registers multiple default localized message templates at once.
+   *
+   * @param messages map of condition message keys to their default templates
    */
   public static void registerMessages(Map<String, String> messages) {
     ConditionFormatter.registerMessages(messages);
   }
 
   /**
-   * Register a custom {@link ConditionFormatter.ReasonExtractor} for a condition class.
+   * Registers a custom {@link ConditionFormatter.ReasonExtractor} for a condition class.
+   *
+   * @param <T>       the condition type
+   * @param clazz     the condition class to handle
+   * @param extractor the extractor producing human-readable requirement descriptions
    */
   public static <T extends Condition> void registerExtractor(Class<T> clazz,
                                                              ConditionFormatter.ReasonExtractor<T> extractor) {
@@ -69,15 +78,23 @@ public class ConditionApi {
   }
 
   /**
-   * Check if all conditions in the list are met by the player.
+   * Checks whether all conditions in the list are met by the player.
    * If a visualizable condition fails, it will render its visual feedback.
+   *
+   * @param conditions the conditions to evaluate
+   * @param player     the player being checked
+   * @return {@code true} if all conditions pass
    */
   public static boolean check(List<Condition> conditions, ServerPlayerEntity player) {
     return ConditionUtils.check(conditions, player);
   }
 
   /**
-   * Check if a single condition is met by the player.
+   * Checks whether a single condition is met by the player.
+   *
+   * @param condition the condition to evaluate, or {@code null} (treated as passing)
+   * @param player    the player being checked
+   * @return {@code true} if the condition is {@code null} or passes
    */
   public static boolean check(Condition condition, ServerPlayerEntity player) {
     if (condition == null) return true;
@@ -86,6 +103,10 @@ public class ConditionApi {
 
   /**
    * Resolves the localized, human-readable requirement text for a single condition.
+   *
+   * @param condition the condition to describe
+   * @param player    the player context, or {@code null} for generic text
+   * @return the resolved requirement message
    */
   public static String getReason(Condition condition, @Nullable ServerPlayerEntity player) {
     return ConditionFormatter.resolveReason(condition, player);
@@ -93,6 +114,11 @@ public class ConditionApi {
 
   /**
    * Resolves the localized requirement text for a single condition with optional per-mod message overrides.
+   *
+   * @param condition        the condition to describe
+   * @param player           the player context, or {@code null} for generic text
+   * @param messageOverrides optional map overriding default condition message templates
+   * @return the resolved requirement message
    */
   public static String getReason(Condition condition, @Nullable ServerPlayerEntity player,
                                  @Nullable Map<String, String> messageOverrides) {
@@ -102,6 +128,10 @@ public class ConditionApi {
   /**
    * Describes a list of conditions as structured {@link ConditionRequirement} items
    * (flattening {@code AND} groups and preserving {@code OR} sub-options).
+   *
+   * @param conditions the conditions to describe
+   * @param player     the player context used to evaluate pass/fail state, or {@code null}
+   * @return the list of structured condition requirements
    */
   public static List<ConditionRequirement> describe(List<Condition> conditions,
                                                     @Nullable ServerPlayerEntity player) {
@@ -110,6 +140,13 @@ public class ConditionApi {
 
   /**
    * Describes a list of conditions with optional per-mod message and line-format overrides.
+   *
+   * @param conditions        the conditions to describe
+   * @param player            the player context used to evaluate pass/fail state, or {@code null}
+   * @param messageOverrides  optional map overriding default condition message templates
+   * @param customFormatMet   optional format string used for met requirements
+   * @param customFormatUnmet optional format string used for unmet requirements
+   * @return the list of structured condition requirements
    */
   public static List<ConditionRequirement> describe(List<Condition> conditions,
                                                     @Nullable ServerPlayerEntity player,
@@ -121,6 +158,10 @@ public class ConditionApi {
 
   /**
    * Formats a list of conditions into ready-to-display lore or chat lines with ✔/✘ indicators.
+   *
+   * @param conditions the conditions to format
+   * @param player     the player context, or {@code null}
+   * @return the formatted requirement lines
    */
   public static List<String> formatRequirements(List<Condition> conditions,
                                                 @Nullable ServerPlayerEntity player) {
@@ -129,6 +170,13 @@ public class ConditionApi {
 
   /**
    * Formats a list of conditions into ready-to-display lines with optional per-mod message and line-format overrides.
+   *
+   * @param conditions        the conditions to format
+   * @param player            the player context, or {@code null}
+   * @param messageOverrides  optional map overriding default condition message templates
+   * @param customFormatMet   optional format string used for met requirements
+   * @param customFormatUnmet optional format string used for unmet requirements
+   * @return the formatted requirement lines
    */
   public static List<String> formatRequirements(List<Condition> conditions,
                                                 @Nullable ServerPlayerEntity player,
@@ -139,14 +187,18 @@ public class ConditionApi {
   }
 
   /**
-   * Get all currently registered condition types and their corresponding classes.
+   * Returns all currently registered condition type IDs and their corresponding classes.
+   *
+   * @return map of condition IDs to condition classes
    */
   public static Map<String, Class<? extends Condition>> getRegisteredTypes() {
     return ConditionAdapter.getRegisteredTypes();
   }
 
   /**
-   * Get a list of default instances for all registered condition types.
+   * Creates default instances for all registered condition types that expose a public no-arg constructor.
+   *
+   * @return list of default condition instances
    */
   public static List<Condition> getDefaultConditions() {
     List<Condition> conditions = new ArrayList<>();

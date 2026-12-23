@@ -40,6 +40,12 @@ public class PlaceholderApi {
 
   /**
    * Registers a unified placeholder with explicit audience and relational options.
+   *
+   * @param namespace    the mod or plugin namespace
+   * @param key          the placeholder key
+   * @param handler      the handler returning a Component, Text, String, Number, Boolean, or Object
+   * @param isAudience   whether the placeholder supports Adventure {@link Audience} context
+   * @param isRelational whether the placeholder compares two players
    */
   public static void register(
     @NotNull String namespace,
@@ -52,7 +58,11 @@ public class PlaceholderApi {
   }
 
   /**
-   * Registers a simple player-scoped placeholder: (player, argument) -> value.
+   * Registers a simple player-scoped placeholder: {@code (player, argument) -> value}.
+   *
+   * @param namespace the mod or plugin namespace
+   * @param key       the placeholder key
+   * @param handler   the handler receiving the player and optional argument string
    */
   public static void registerPlayer(
     @NotNull String namespace,
@@ -63,7 +73,11 @@ public class PlaceholderApi {
   }
 
   /**
-   * Registers a simple global placeholder: (argument) -> value.
+   * Registers a simple global placeholder: {@code (argument) -> value}.
+   *
+   * @param namespace the mod or plugin namespace
+   * @param key       the placeholder key
+   * @param handler   the handler receiving the optional argument string
    */
   public static void registerGlobal(
     @NotNull String namespace,
@@ -74,7 +88,11 @@ public class PlaceholderApi {
   }
 
   /**
-   * Registers a relational placeholder comparing two players: (player1, player2, argument) -> value.
+   * Registers a relational placeholder comparing two players: {@code (player1, player2, argument) -> value}.
+   *
+   * @param namespace the mod or plugin namespace
+   * @param key       the placeholder key
+   * @param handler   the relational handler receiving both players and an optional argument
    */
   public static void registerRelational(
     @NotNull String namespace,
@@ -85,12 +103,13 @@ public class PlaceholderApi {
   }
 
   /**
-   * Registers a placeholder for a specific mutual context object (e.g. Pokemon, ItemStack, Party).
+   * Registers a placeholder for a specific context object (e.g. Pokemon, ItemStack, Party).
    *
-   * @param namespace   The namespace
-   * @param key         The placeholder key
-   * @param targetClass The class type of the target object
-   * @param handler     The handler receiving the target instance and argument string
+   * @param <T>         the context object type
+   * @param namespace   the namespace
+   * @param key         the placeholder key
+   * @param targetClass the class type of the target object
+   * @param handler     the handler receiving the target instance and argument string
    */
   public static <T> void registerObject(
     @NotNull String namespace,
@@ -102,28 +121,41 @@ public class PlaceholderApi {
   }
 
   /**
-   * Unregisters a placeholder across all engines.
+   * Unregisters a placeholder across all active engines.
+   *
+   * @param namespace the namespace
+   * @param key       the placeholder key
    */
   public static void unregister(@NotNull String namespace, @NotNull String key) {
     PlaceholdersUtils.unregister(namespace, key);
   }
 
   /**
-   * Unregisters all placeholders in a namespace across all engines.
+   * Unregisters all placeholders under a namespace across all active engines.
+   *
+   * @param namespace the namespace to clear
    */
   public static void unregisterNamespace(@NotNull String namespace) {
     PlaceholdersUtils.unregisterNamespace(namespace);
   }
 
   /**
-   * Evaluates placeholders within a plain String.
+   * Evaluates placeholders within a plain {@link String}.
+   *
+   * @param message the input string, or {@code null}
+   * @param player  the player context, or {@code null} for global placeholders only
+   * @return the resolved string
    */
   public static String parseString(@Nullable String message, @Nullable ServerPlayerEntity player) {
     return PlaceholdersUtils.parseString(message, player);
   }
 
   /**
-   * Evaluates placeholders within a native Minecraft Text object.
+   * Evaluates placeholders within a native Minecraft {@link Text} object.
+   *
+   * @param text   the input text component
+   * @param player the player context, or {@code null}
+   * @return the resolved {@link Text}
    */
   public static Text parseText(@NotNull Text text, @Nullable ServerPlayerEntity player) {
     return PlaceholdersUtils.parseText(text, player);
@@ -131,27 +163,39 @@ public class PlaceholderApi {
 
   /**
    * Parses MiniMessage text with MiniPlaceholders support for a player.
+   *
+   * @param miniMessageText the MiniMessage formatted string
+   * @param player          the player context, or {@code null}
+   * @return the parsed Adventure {@link Component}
    */
   public static Component parseMiniMessage(@NotNull String miniMessageText, @Nullable ServerPlayerEntity player) {
     return PlaceholdersUtils.parseMiniMessage(miniMessageText, player);
   }
 
   /**
-   * Parses MiniMessage text with MiniPlaceholders support for an audience.
+   * Parses MiniMessage text with MiniPlaceholders support for an {@link Audience}.
+   *
+   * @param miniMessageText the MiniMessage formatted string
+   * @param audience        the audience context, or {@code null}
+   * @return the parsed Adventure {@link Component}
    */
   public static Component parseMiniMessage(@NotNull String miniMessageText, @Nullable Audience audience) {
     return PlaceholdersUtils.parseMiniMessage(miniMessageText, audience);
   }
 
   /**
-   * Verifies if PB4 PlaceholderAPI is loaded and active.
+   * Checks whether PB4 PlaceholderAPI is loaded and active.
+   *
+   * @return {@code true} if PB4 PlaceholderAPI is available
    */
   public static boolean isPB4Available() {
     return PlaceholdersUtils.isPB4Available();
   }
 
   /**
-   * Verifies if MiniPlaceholders is loaded and active.
+   * Checks whether MiniPlaceholders is loaded and active.
+   *
+   * @return {@code true} if MiniPlaceholders is available
    */
   public static boolean isMiniPlaceholdersAvailable() {
     return PlaceholdersUtils.isMiniPlaceholdersAvailable();

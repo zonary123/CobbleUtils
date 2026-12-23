@@ -24,6 +24,10 @@ public final class StorageActionService {
 
   /**
    * Reads fresh storage entries for {@code targetUUID} and converts them to read-only view models.
+   * Invalid entries encountered during deserialization are automatically pruned.
+   *
+   * @param targetUUID the UUID of the storage owner
+   * @return list of read-only {@link StorageEntryView} items (never {@code null})
    */
   public static List<StorageEntryView> getEntries(UUID targetUUID) {
     if (targetUUID == null || DataBaseFactory.dataBaseUsers == null) {
@@ -59,6 +63,11 @@ public final class StorageActionService {
 
   /**
    * Claims a single pending reward by its {@code entryId}. Only the storage owner may claim.
+   *
+   * @param player     the player attempting to claim the reward
+   * @param targetUUID the UUID of the storage owner
+   * @param entryId    the unique identifier of the pending reward entry
+   * @return the outcome of the claim operation
    */
   public static StorageClaimResult claimEntry(ServerPlayerEntity player, UUID targetUUID, UUID entryId) {
     if (player == null || targetUUID == null || entryId == null) {
@@ -98,6 +107,10 @@ public final class StorageActionService {
 
   /**
    * Claims all pending rewards for the owner.
+   *
+   * @param player     the player attempting to claim all rewards
+   * @param targetUUID the UUID of the storage owner
+   * @return the aggregated outcome indicating how many rewards succeeded or failed
    */
   public static StorageClaimResult claimAll(ServerPlayerEntity player, UUID targetUUID) {
     if (player == null || targetUUID == null) {

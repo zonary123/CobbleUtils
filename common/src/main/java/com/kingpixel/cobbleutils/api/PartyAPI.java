@@ -8,9 +8,17 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Service facade for integrating external party plugins with CobbleUtils.
+ */
 public class PartyAPI {
   private static Party PARTY;
 
+  /**
+   * Registers the active {@link Party} backend implementation after running a basic smoke check.
+   *
+   * @param partyImpl the party provider implementation to register
+   */
   public static void registerPartyImplementation(Party partyImpl) {
     try {
       partyImpl.getLeader(UUID.randomUUID());
@@ -58,11 +66,25 @@ public class PartyAPI {
     return playerUUID;
   }
 
+  /**
+   * Returns the UUIDs of all members in the player's party, or a singleton list containing the player's UUID
+   * if no party provider is registered or the player is not in a party.
+   *
+   * @param player the player to query
+   * @return non-null list of party member UUIDs
+   */
   @NonNull
   public static List<UUID> getMembers(ServerPlayerEntity player) {
     return getMembers(player.getUuid());
   }
 
+  /**
+   * Returns the UUIDs of all members in the player's party, or a singleton list containing {@code playerUUID}
+   * if no party provider is registered or the player is not in a party.
+   *
+   * @param playerUUID the UUID of the player to query
+   * @return non-null list of party member UUIDs
+   */
   @NonNull
   public static List<UUID> getMembers(UUID playerUUID) {
     if (PARTY == null) return List.of(playerUUID);
@@ -71,6 +93,9 @@ public class PartyAPI {
     return List.of(playerUUID);
   }
 
+  /**
+   * Placeholder hook for auto-registering built-in party providers.
+   */
   public static void registerPartyProviders() {
   }
 }

@@ -7,6 +7,12 @@ import java.util.function.Consumer;
 
 /**
  * GooeyLibs-free request passed to a custom {@link ConfirmMenuProvider}.
+ *
+ * @param player       the player viewing the confirmation prompt
+ * @param title        resolved dialog title
+ * @param displayStack preview {@link ItemStack} representing the action being confirmed
+ * @param onConfirm    callback invoked when the player confirms
+ * @param onCancel     callback invoked when the player cancels or closes the dialog
  */
 public record ConfirmMenuRequest(
   ServerPlayerEntity player,

@@ -16,6 +16,9 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * Public facade for interacting with supported economy providers (e.g. Impactor, Vault,
+ * CobbleDollars, UltraEconomy, PebbleEconomy, BEconomy, SDM Economy).
+ *
  * @author Carlos Varas Alonso - 05/11/2024 23:58
  */
 @Data
@@ -140,9 +143,9 @@ public class EconomyApi {
 
 
   /**
-   * Add a new economys
+   * Registers a custom economy provider implementation and marks its ID as known.
    *
-   * @param economy The economys to add
+   * @param economy the economy implementation to register
    */
   public static void addEconomy(EconomyAbstract economy) {
     economys.add(economy);
@@ -182,31 +185,60 @@ public class EconomyApi {
   }
 
   /**
-   * Add money to the player
+   * Deposits money into the specified player's account using the raw economy ID.
    *
-   * @param playerUuid The player to add the money
-   * @param money      The amount of money
-   * @param currency   The currency to add
-   *
-   * @return If the money was added
+   * @param playerUuid the target player's UUID
+   * @param money      the amount to deposit
+   * @param currency   the currency identifier
+   * @param economyId  the economy provider identifier
+   * @return {@code true} if the deposit succeeded
    */
   @Deprecated
   public static boolean addMoney(@NotNull UUID playerUuid, @NotNull BigDecimal money, @NotNull String currency, @NotNull String economyId) {
     return getEconomy(economyId).deposit(playerUuid, money, currency);
   }
 
+  /**
+   * Deposits money into the specified player's account using an {@link EconomyUse} descriptor.
+   *
+   * @param playerUuid the target player's UUID
+   * @param money      the amount to deposit
+   * @param economy    the economy and currency configuration
+   * @return {@code true} if the deposit succeeded
+   */
   public static boolean addMoney(@NotNull UUID playerUuid, @NotNull BigDecimal money, @NotNull EconomyUse economy) {
     return addMoney(playerUuid, money, economy.getCurrency(), economy.getEconomyId());
   }
 
+  /**
+   * Deposits the amount described in {@code parsedMoney} into the specified player's account.
+   *
+   * @param playerUuid  the target player's UUID
+   * @param parsedMoney the parsed money amount and economy reference
+   * @return {@code true} if the deposit succeeded
+   */
   public static boolean addMoney(@NotNull UUID playerUuid, @NotNull ParsedMoney parsedMoney) {
     return addMoney(playerUuid, parsedMoney.getAmount(), parsedMoney.getCurrency(), parsedMoney.getEconomyId());
   }
 
+  /**
+   * Deposits the amount described in {@code parsedMoney} into the given online player's account.
+   *
+   * @param player      the target player
+   * @param parsedMoney the parsed money amount and economy reference
+   * @return {@code true} if the deposit succeeded
+   */
   public static boolean addMoney(@NotNull ServerPlayerEntity player, @NotNull ParsedMoney parsedMoney) {
     return addMoney(player.getUuid(), parsedMoney);
   }
 
+  /**
+   * Deposits money using the player UUID embedded in {@code parsedMoney}.
+   *
+   * @param parsedMoney the parsed money containing player UUID, amount, and economy reference
+   * @return {@code true} if the deposit succeeded
+   * @throws IllegalArgumentException if {@code parsedMoney} does not contain a player UUID
+   */
   public static boolean addMoney(@NotNull ParsedMoney parsedMoney) {
     if (parsedMoney.getPlayerUuid() == null) {
       throw new IllegalArgumentException("ParsedMoney does not contain a player UUID");
@@ -215,31 +247,60 @@ public class EconomyApi {
   }
 
   /**
-   * Remove money from the player
+   * Withdraws money from the specified player's account using the raw economy ID.
    *
-   * @param playerUuid The player to remove the money
-   * @param money      The amount of money
-   * @param currency   The currency to remove
-   *
-   * @return If the money was removed
+   * @param playerUuid the target player's UUID
+   * @param money      the amount to withdraw
+   * @param currency   the currency identifier
+   * @param economyId  the economy provider identifier
+   * @return {@code true} if the withdrawal succeeded
    */
   @Deprecated(forRemoval = true)
   public static boolean removeMoney(UUID playerUuid, BigDecimal money, String currency, String economyId) {
     return getEconomy(economyId).withdraw(playerUuid, money, currency);
   }
 
+  /**
+   * Withdraws money from the specified player's account using an {@link EconomyUse} descriptor.
+   *
+   * @param playerUuid the target player's UUID
+   * @param money      the amount to withdraw
+   * @param economy    the economy and currency configuration
+   * @return {@code true} if the withdrawal succeeded
+   */
   public static boolean removeMoney(@NotNull UUID playerUuid, @NotNull BigDecimal money, @NotNull EconomyUse economy) {
     return removeMoney(playerUuid, money, economy.getCurrency(), economy.getEconomyId());
   }
 
+  /**
+   * Withdraws the amount described in {@code parsedMoney} from the specified player's account.
+   *
+   * @param playerUuid  the target player's UUID
+   * @param parsedMoney the parsed money amount and economy reference
+   * @return {@code true} if the withdrawal succeeded
+   */
   public static boolean removeMoney(@NotNull UUID playerUuid, @NotNull ParsedMoney parsedMoney) {
     return removeMoney(playerUuid, parsedMoney.getAmount(), parsedMoney.getCurrency(), parsedMoney.getEconomyId());
   }
 
+  /**
+   * Withdraws the amount described in {@code parsedMoney} from the given online player's account.
+   *
+   * @param player      the target player
+   * @param parsedMoney the parsed money amount and economy reference
+   * @return {@code true} if the withdrawal succeeded
+   */
   public static boolean removeMoney(@NotNull ServerPlayerEntity player, @NotNull ParsedMoney parsedMoney) {
     return removeMoney(player.getUuid(), parsedMoney);
   }
 
+  /**
+   * Withdraws money using the player UUID embedded in {@code parsedMoney}.
+   *
+   * @param parsedMoney the parsed money containing player UUID, amount, and economy reference
+   * @return {@code true} if the withdrawal succeeded
+   * @throws IllegalArgumentException if {@code parsedMoney} does not contain a player UUID
+   */
   public static boolean removeMoney(@NotNull ParsedMoney parsedMoney) {
     if (parsedMoney.getPlayerUuid() == null) {
       throw new IllegalArgumentException("ParsedMoney does not contain a player UUID");
@@ -248,30 +309,58 @@ public class EconomyApi {
   }
 
   /**
-   * Get the money of the player
+   * Retrieves the balance of a player using the raw economy ID.
    *
-   * @param playerUuid The player to get the money
-   * @param currency   The currency to get
-   *
-   * @return The amount of money
+   * @param playerUuid the target player's UUID
+   * @param currency   the currency identifier
+   * @param economyId  the economy provider identifier
+   * @return the player's current balance
    */
   @Deprecated(forRemoval = true)
   public static BigDecimal getBalance(UUID playerUuid, String currency, String economyId) {
     return getEconomy(economyId).getBalance(playerUuid, currency);
   }
 
+  /**
+   * Retrieves the balance of a player using an {@link EconomyUse} descriptor.
+   *
+   * @param playerUuid the target player's UUID
+   * @param economy    the economy and currency configuration
+   * @return the player's current balance
+   */
   public static BigDecimal getBalance(@NotNull UUID playerUuid, @NotNull EconomyUse economy) {
     return getBalance(playerUuid, economy.getCurrency(), economy.getEconomyId());
   }
 
+  /**
+   * Retrieves the balance of a player for the currency referenced by {@code parsedMoney}.
+   *
+   * @param playerUuid  the target player's UUID
+   * @param parsedMoney the parsed money economy reference
+   * @return the player's current balance
+   */
   public static BigDecimal getBalance(@NotNull UUID playerUuid, @NotNull ParsedMoney parsedMoney) {
     return getBalance(playerUuid, parsedMoney.getCurrency(), parsedMoney.getEconomyId());
   }
 
+  /**
+   * Retrieves the balance of an online player for the currency referenced by {@code parsedMoney}.
+   *
+   * @param player      the target player
+   * @param parsedMoney the parsed money economy reference
+   * @return the player's current balance
+   */
   public static BigDecimal getBalance(@NotNull ServerPlayerEntity player, @NotNull ParsedMoney parsedMoney) {
     return getBalance(player.getUuid(), parsedMoney);
   }
 
+  /**
+   * Retrieves the balance using the player UUID embedded in {@code parsedMoney}.
+   *
+   * @param parsedMoney the parsed money containing player UUID and economy reference
+   * @return the player's current balance
+   * @throws IllegalArgumentException if {@code parsedMoney} does not contain a player UUID
+   */
   public static BigDecimal getBalance(@NotNull ParsedMoney parsedMoney) {
     if (parsedMoney.getPlayerUuid() == null) {
       throw new IllegalArgumentException("ParsedMoney does not contain a player UUID");
@@ -280,28 +369,40 @@ public class EconomyApi {
   }
 
   /**
-   * Set the money of the player
+   * Sets a player's balance using the raw economy ID.
    *
-   * @param playerUuid The player to set the money
-   * @param money      The amount of money
-   * @param currency   The currency to set
+   * @param playerUuid the target player's UUID
+   * @param money      the new balance amount
+   * @param currency   the currency identifier
+   * @param economyId  the economy provider identifier
+   * @return {@code true} if the balance was updated
    */
   @Deprecated(forRemoval = true)
   public static boolean setBalance(UUID playerUuid, BigDecimal money, String currency, String economyId) {
     return getEconomy(economyId).setBalance(playerUuid, money, currency);
   }
 
+  /**
+   * Sets a player's balance using an {@link EconomyUse} descriptor.
+   *
+   * @param playerUuid the target player's UUID
+   * @param money      the new balance amount
+   * @param economy    the economy and currency configuration
+   * @return {@code true} if the balance was updated
+   */
   public static boolean setBalance(@NotNull UUID playerUuid, @NotNull BigDecimal money, @NotNull EconomyUse economy) {
     return setBalance(playerUuid, money, economy.getCurrency(), economy.getEconomyId());
   }
 
   /**
-   * Transfer money from one player to another
+   * Transfers money from one player to another.
    *
-   * @param fromPlayerUuid The player to transfer money from
-   * @param toPlayerUuid   The player to transfer money to
-   * @param money          The amount of money to transfer
-   * @param economy        The economy to use for the transfer
+   * @param fromPlayerUuid the sender's UUID
+   * @param toPlayerUuid   the recipient's UUID
+   * @param money          the amount to transfer
+   * @param economy        the economy and currency configuration
+   * @param needHasEnough  whether to require sufficient funds before transferring
+   * @return {@code true} if the transfer succeeded
    */
   public static boolean transferMoney(UUID fromPlayerUuid, UUID toPlayerUuid, BigDecimal money, EconomyUse economy,
                                       boolean needHasEnough) {
@@ -327,39 +428,59 @@ public class EconomyApi {
   }
 
   /**
-   * Format the money of the player
+   * Formats a monetary amount using the raw economy ID.
    *
-   * @param money    The amount of money
-   * @param currency The currency to format
-   *
-   * @return The formatted money
+   * @param money     the amount to format
+   * @param currency  the currency identifier
+   * @param economyId the economy provider identifier
+   * @return the formatted currency string
    */
   @Deprecated(forRemoval = false)
   public static String formatMoney(BigDecimal money, String currency, String economyId) {
     return getEconomy(economyId).format(money, currency);
   }
 
+  /**
+   * Formats a monetary amount using an {@link EconomyUse} descriptor.
+   *
+   * @param money   the amount to format
+   * @param economy the economy and currency configuration
+   * @return the formatted currency string
+   */
   public static String formatMoney(BigDecimal money, EconomyUse economy) {
     return formatMoney(money, economy.getCurrency(), economy.getEconomyId());
   }
 
+  /**
+   * Formats the amount contained inside {@code parsedMoney}.
+   *
+   * @param parsedMoney the parsed money object
+   * @return the formatted currency string
+   */
   public static String formatMoney(@NotNull ParsedMoney parsedMoney) {
     return formatMoney(parsedMoney.getAmount(), parsedMoney.getCurrency(), parsedMoney.getEconomyId());
   }
 
+  /**
+   * Formats an explicit amount using the currency and economy referenced by {@code parsedMoney}.
+   *
+   * @param amount      the amount to format
+   * @param parsedMoney the parsed money economy reference
+   * @return the formatted currency string
+   */
   public static String formatMoney(@NotNull BigDecimal amount, @NotNull ParsedMoney parsedMoney) {
     return formatMoney(amount, parsedMoney.getCurrency(), parsedMoney.getEconomyId());
   }
 
   /**
-   * Check if the player has enough money and remove it
+   * Checks whether a player has enough balance and optionally withdraws it using the raw economy ID.
    *
-   * @param playerUuid The player to check the money
-   * @param money      The amount of money
-   * @param currency   The currency to check
-   * @param economyId  The economys to check
-   *
-   * @return If the player has enough money
+   * @param playerUuid  the target player's UUID
+   * @param money       the required amount
+   * @param currency    the currency identifier
+   * @param removeMoney {@code true} to withdraw the amount if the player can afford it
+   * @param economyId   the economy provider identifier
+   * @return {@code true} if the player had enough money
    */
   @Deprecated(forRemoval = true)
   public static boolean hasEnoughMoney(UUID playerUuid, BigDecimal money, String currency, boolean removeMoney,
@@ -367,18 +488,51 @@ public class EconomyApi {
     return getEconomy(economyId).hasEnough(playerUuid, money, currency, removeMoney);
   }
 
+  /**
+   * Checks whether a player has enough balance and optionally withdraws it.
+   *
+   * @param playerUuid  the target player's UUID
+   * @param money       the required amount
+   * @param economy     the economy and currency configuration
+   * @param removeMoney {@code true} to withdraw the amount if the player can afford it
+   * @return {@code true} if the player had enough money
+   */
   public static boolean hasEnoughMoney(UUID playerUuid, BigDecimal money, EconomyUse economy, boolean removeMoney) {
     return hasEnoughMoney(playerUuid, money, economy.getCurrency(), removeMoney, economy.getEconomyId());
   }
 
+  /**
+   * Checks whether a player can afford {@code parsedMoney} and optionally withdraws it.
+   *
+   * @param playerUuid  the target player's UUID
+   * @param parsedMoney the parsed money amount and economy reference
+   * @param removeMoney {@code true} to withdraw the amount if the player can afford it
+   * @return {@code true} if the player had enough money
+   */
   public static boolean hasEnoughMoney(@NotNull UUID playerUuid, @NotNull ParsedMoney parsedMoney, boolean removeMoney) {
     return hasEnoughMoney(playerUuid, parsedMoney.getAmount(), parsedMoney.getCurrency(), removeMoney, parsedMoney.getEconomyId());
   }
 
+  /**
+   * Checks whether an online player can afford {@code parsedMoney} and optionally withdraws it.
+   *
+   * @param player      the target player
+   * @param parsedMoney the parsed money amount and economy reference
+   * @param removeMoney {@code true} to withdraw the amount if the player can afford it
+   * @return {@code true} if the player had enough money
+   */
   public static boolean hasEnoughMoney(@NotNull ServerPlayerEntity player, @NotNull ParsedMoney parsedMoney, boolean removeMoney) {
     return hasEnoughMoney(player.getUuid(), parsedMoney, removeMoney);
   }
 
+  /**
+   * Checks whether the player embedded in {@code parsedMoney} can afford the amount and optionally withdraws it.
+   *
+   * @param parsedMoney the parsed money containing player UUID, amount, and economy reference
+   * @param removeMoney {@code true} to withdraw the amount if the player can afford it
+   * @return {@code true} if the player had enough money
+   * @throws IllegalArgumentException if {@code parsedMoney} does not contain a player UUID
+   */
   public static boolean hasEnoughMoney(@NotNull ParsedMoney parsedMoney, boolean removeMoney) {
     if (parsedMoney.getPlayerUuid() == null) {
       throw new IllegalArgumentException("ParsedMoney does not contain a player UUID");
@@ -387,21 +541,33 @@ public class EconomyApi {
   }
 
   /**
-   * Get the symbol of the currency
+   * Returns the display symbol for a currency using the raw economy ID.
    *
-   * @param currency The currency to get the symbol
-   *
-   * @return The symbol of the currency
+   * @param currency  the currency identifier
+   * @param economyId the economy provider identifier
+   * @return the currency symbol
    */
   @Deprecated(forRemoval = true)
   public static String getSymbol(String currency, String economyId) {
     return getEconomy(economyId).getSymbol(currency);
   }
 
+  /**
+   * Returns the display symbol for the currency described by {@code economy}.
+   *
+   * @param economy the economy and currency configuration
+   * @return the currency symbol
+   */
   public static String getSymbol(EconomyUse economy) {
     return getSymbol(economy.getCurrency(), economy.getEconomyId());
   }
 
+  /**
+   * Returns the number of decimal places used by the currency described by {@code economy}.
+   *
+   * @param economy the economy and currency configuration
+   * @return the decimal precision for the currency
+   */
   public static int getDecimals(EconomyUse economy) {
     return getEconomy(economy.getEconomyId()).getDecimals(economy.getCurrency());
   }

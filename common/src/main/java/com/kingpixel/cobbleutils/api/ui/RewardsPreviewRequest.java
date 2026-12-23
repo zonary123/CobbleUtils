@@ -7,6 +7,14 @@ import java.util.function.Consumer;
 
 /**
  * GooeyLibs-free request passed to a custom {@link RewardsPreviewMenuProvider}.
+ *
+ * @param player       the player viewing the reward pool
+ * @param rewardId     identifier of the reward template, if configured
+ * @param title        resolved menu title
+ * @param rewardAmount number of rewards granted per roll for this player
+ * @param giveAll      {@code true} if every eligible entry is granted instead of rolling weights
+ * @param entries      immutable list of pre-computed reward entries
+ * @param onClose      callback invoked when the player closes the preview
  */
 public record RewardsPreviewRequest(
   ServerPlayerEntity player,
