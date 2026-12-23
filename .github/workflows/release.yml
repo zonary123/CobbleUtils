@@ -26,8 +26,8 @@ jobs:
         id: set-info
         run: |
           TAG="${{ github.ref_name }}"
-          MOD_NAME=$(grep '^mod_name=' gradle.properties | cut -d'=' -f2)
-          MOD_VERSION=$(grep '^mod_version=' gradle.properties | cut -d'=' -f2)
+          MOD_NAME=$(grep '^mod_name=' gradle.properties | cut -d'=' -f2 | tr -d '\r')
+          MOD_VERSION=$(grep '^mod_version=' gradle.properties | cut -d'=' -f2 | tr -d '\r')
           echo "TAG=$TAG" >> $GITHUB_ENV
           echo "MOD_NAME=$MOD_NAME" >> $GITHUB_ENV
           echo "MOD_VERSION=$MOD_VERSION" >> $GITHUB_ENV
@@ -45,67 +45,105 @@ jobs:
 
       - run: chmod +x ./gradlew
 
-      - name: Build mod
+      - name: Build mod and API JAR
         run: |
-          sed -i 's/^org.gradle.java.home=/#&/' gradle.properties
+          sed -i 's/^[[:space:]]*org\.gradle\.java\.home=/#&/' gradle.properties
           ./gradlew build apiJar --no-daemon
+          mkdir -p release_libs
+          for DIR in fabric/build/libs neoforge/build/libs; do
+            if [ -d "$DIR" ]; then
+              find "$DIR" -maxdepth 1 -type f -name "*.jar" \
+                ! -name "*-sources.jar" \
+                ! -name "*-dev-shadow.jar" \
+                ! -name "*-dev.jar" \
+                -exec cp {} release_libs/ \;
+            fi
+          done
+          if [ -d "build/libs" ]; then
+            find build/libs -maxdepth 1 -type f -name "*-api.jar" -exec cp {} release_libs/ \;
+          fi
+          echo "Collected release artifacts:"
+          ls -lh release_libs/
+          API_COUNT=$(find release_libs -maxdepth 1 -type f -name "*-api.jar" | wc -l)
+          if [ "$API_COUNT" -eq 0 ]; then
+            echo "Error: API JAR (*-api.jar) was not generated!"
+            exit 1
+          fi
 
       - name: Create GitHub Release
         run: |
-          # Recoger todos los jars construidos sin duplicar los de common
-          JARS=$(ls fabric/build/libs/*.jar neoforge/build/libs/*.jar actual_versions/*.jar 2>/dev/null | grep -v "sources" | grep -v "dev-shadow" | grep -v "\-dev\.jar" || true)
-          echo "Jars a subir: $JARS"
-          gh release create "$TAG" $JARS \
+          BASE=$(echo "$TAG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
+          CHANGELOG_CONTENT=""
+          if [ -f CHANGELOG.md ]; then
+            if [ -n "$BASE" ]; then
+              CHANGELOG_CONTENT=$(tr -d '\r' < CHANGELOG.md | awk -v ver="$BASE" '
+                $0 ~ "## \\[" ver "\\]" {flag=1; next}
+                /^## \[/ && flag {flag=0}
+                flag {print}
+              ')
+            fi
+            if [ -z "$(echo "$CHANGELOG_CONTENT" | tr -d '[:space:]')" ]; then
+              CHANGELOG_CONTENT=$(tr -d '\r' < CHANGELOG.md | awk '
+                /^## \[/ {
+                  if (flag) exit;
+                  flag = 1;
+                  next;
+                }
+                flag { print }
+              ')
+            fi
+          fi
+          if [ -z "$(echo "$CHANGELOG_CONTENT" | tr -d '[:space:]')" ]; then
+            CHANGELOG_CONTENT="Automated release for version $TAG"
+          fi
+          printf "%s\n" "$CHANGELOG_CONTENT" > /tmp/release_notes.md
+          gh release create "$TAG" release_libs/*.jar \
             --title "Release $TAG" \
-            --notes "Automated release for version $TAG"
+            --notes-file /tmp/release_notes.md
 
-      - name: Send Discord Notification with Embed and File
+      - name: Send Discord Notification with Embed and Files
         run: |
-          # Buscar el jar principal de Fabric
-          FILE=$(ls fabric/build/libs/*.jar 2>/dev/null | grep -v "sources" | grep -v "dev-shadow" | grep -v "\-dev\.jar" | head -n1 || true)
-          
-          # Extraer changelog
-          BASE=$(echo "$TAG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
-          CHANGELOG_CONTENT=$(tr -d '\r' < CHANGELOG.md | awk -v ver="$BASE" '
-            $0 ~ "## \\[" ver "\\]" {flag=1; next}
-            /^## \[/ && flag {flag=0}
-            flag {print}
-          ')
-          
-          # Generar JSON embed correctamente escapado
-          JSON_PAYLOAD=$(jq -nc --arg tag "$TAG" --arg changelog "$CHANGELOG_CONTENT" \
-            '{content: "@everyone 🎉 New Release!", embeds:[{title:("Release "+$tag), description:$changelog, color:3066993}]}')
-          
-          echo "Embed JSON:"
-          echo "$JSON_PAYLOAD"
-          
-          # 1️⃣ Enviar primero el embed
-          curl -s -X POST "$DISCORD_WEBHOOK_URL" \
+          WEBHOOK_URL=$(echo "${DISCORD_WEBHOOK_URL:-}" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+          if [ -z "$WEBHOOK_URL" ] || [[ ! "$WEBHOOK_URL" =~ ^https?:// ]]; then
+            echo "DISCORD_WEBHOOK_URL is not configured or invalid. Skipping Discord notification."
+            exit 0
+          fi
+
+          CHANGELOG_CONTENT=$(cat /tmp/release_notes.md)
+          CHANGELOG_LEN=${#CHANGELOG_CONTENT}
+          UPLOAD_MD=false
+
+          if [ "$CHANGELOG_LEN" -gt 3500 ]; then
+            printf "%s\n" "$CHANGELOG_CONTENT" > "CHANGELOG-${TAG}.md"
+            UPLOAD_MD=true
+            TRUNCATED=$(printf "%s" "$CHANGELOG_CONTENT" | head -c 1500)
+            EMBED_DESC=$(printf "%s...\n\n📄 **Full changelog attached in CHANGELOG-%s.md.**" "$TRUNCATED" "$TAG")
+          else
+            EMBED_DESC="$CHANGELOG_CONTENT"
+          fi
+
+          jq -nc --arg tag "$TAG" --arg changelog "$EMBED_DESC" \
+            '{content: "@everyone 🎉 New Release!", embeds:[{title:("Release "+$tag), description:$changelog, color:3066993}]}' > /tmp/discord_embed.json
+
+          curl -sS -X POST "${WEBHOOK_URL}?wait=true" \
             -H "Content-Type: application/json" \
-            -d "$JSON_PAYLOAD"
-          
-          # 2️⃣ Enviar después el archivo como segundo mensaje
-          if [ -n "$FILE" ] && [ -f "$FILE" ]; then
-            curl -s -X POST "$DISCORD_WEBHOOK_URL" \
-              -F "file=@${FILE}"
+            -d @/tmp/discord_embed.json || echo "Warning: Failed to send Discord embed notification"
+
+          if [ "$UPLOAD_MD" = true ] && [ -f "CHANGELOG-${TAG}.md" ]; then
+            sleep 1
+            curl -sS -X POST "${WEBHOOK_URL}?wait=true" \
+              -F "file=@CHANGELOG-${TAG}.md" || echo "Warning: Failed to upload changelog .md to Discord"
           fi
 
-      - name: Publish to Modrinth
-        run: |
-          FILE=$(ls fabric/build/libs/*.jar 2>/dev/null | grep -v "sources" | grep -v "dev-shadow" | grep -v "\-dev\.jar" | head -n1 || true)
+          MAIN_JARS=$(find release_libs -maxdepth 1 -type f -name "*.jar" ! -name "*-api.jar" | sort)
+          API_JARS=$(find release_libs -maxdepth 1 -type f -name "*-api.jar" | sort)
 
-          if [ -z "$FILE" ] || [ ! -f "$FILE" ]; then
-            echo "No se encontró ningún Jar para subir a Modrinth."
-            exit 0
-          fi
-
-          # Verificar si la versión ya existe
-          EXISTS=$(curl -s "https://api.modrinth.com/v2/project/$MOD_NAME/version" | \
-            jq -r ".[] | select(.version_number==\"$MOD_VERSION\") | .version_number" 2>/dev/null || true)
-
-          if [ -n "$EXISTS" ]; then
-            echo "La versión $MOD_VERSION ya existe en Modrinth, omitiendo publicación."
-            exit 0
-          fi
-
-          ./gradlew modrinth -PuploadFile="$FILE" -PmodrinthVersion="$MOD_VERSION"
+          for FILE in $MAIN_JARS $API_JARS; do
+            if [ -f "$FILE" ]; then
+              sleep 1
+              echo "Uploading $FILE to Discord..."
+              HTTP_CODE=$(curl -sS -o /tmp/discord_upload_resp.json -w "%{http_code}" -X POST "${WEBHOOK_URL}?wait=true" \
+                -F "file=@${FILE}" || echo "000")
+              echo "Discord upload HTTP status for $FILE: $HTTP_CODE"
+            fi
+          done

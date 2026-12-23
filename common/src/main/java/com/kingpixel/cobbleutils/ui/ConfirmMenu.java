@@ -8,6 +8,9 @@ import ca.landonjw.gooeylibs2.api.template.types.ChestTemplate;
 import com.kingpixel.cobbleutils.CobbleUtils;
 import com.kingpixel.cobbleutils.Model.ItemModel;
 import com.kingpixel.cobbleutils.Model.PanelsConfig;
+import com.kingpixel.cobbleutils.api.ui.CobbleUtilsUIRegistry;
+import com.kingpixel.cobbleutils.api.ui.ConfirmMenuProvider;
+import com.kingpixel.cobbleutils.api.ui.ConfirmMenuRequest;
 import com.kingpixel.cobbleutils.config.Lang;
 import com.kingpixel.cobbleutils.util.AdventureTranslator;
 import lombok.Data;
@@ -100,6 +103,27 @@ public class ConfirmMenu {
 
   public void open(ServerPlayerEntity player, ItemStack itemStack, Consumer<ButtonAction> onConfirm,
                    Consumer<ButtonAction> onCancel) {
+    ConfirmMenuProvider customProvider = CobbleUtilsUIRegistry.getConfirmMenu();
+    if (customProvider != null) {
+      ItemStack displayStack = itemStack.copy();
+      if (customModelDataConfirm >= 0) {
+        displayStack.set(DataComponentTypes.CUSTOM_MODEL_DATA,
+          new CustomModelDataComponent((int) customModelDataConfirm));
+      }
+      ConfirmMenuRequest request = new ConfirmMenuRequest(
+        player,
+        title,
+        displayStack,
+        p -> {
+          if (onConfirm != null) onConfirm.accept(null);
+        },
+        p -> {
+          if (onCancel != null) onCancel.accept(null);
+        }
+      );
+      CobbleUtils.server.execute(() -> customProvider.openConfirm(request));
+      return;
+    }
     CobbleUtils.runAsync(() -> {
       ChestTemplate template = createTemplate();
 

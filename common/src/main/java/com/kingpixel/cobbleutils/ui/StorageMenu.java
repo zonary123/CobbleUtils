@@ -10,6 +10,11 @@ import com.kingpixel.cobbleutils.CobbleUtils;
 import com.kingpixel.cobbleutils.Model.ItemModel;
 import com.kingpixel.cobbleutils.Model.PanelsConfig;
 import com.kingpixel.cobbleutils.Model.Rectangle;
+import com.kingpixel.cobbleutils.api.ui.CobbleUtilsUIRegistry;
+import com.kingpixel.cobbleutils.api.ui.StorageActionService;
+import com.kingpixel.cobbleutils.api.ui.StorageEntryView;
+import com.kingpixel.cobbleutils.api.ui.StorageMenuProvider;
+import com.kingpixel.cobbleutils.api.ui.StorageMenuRequest;
 import com.kingpixel.cobbleutils.database.DataBaseFactory;
 import com.kingpixel.cobbleutils.database.users.UserModel;
 import com.kingpixel.cobbleutils.database.users.models.Storage;
@@ -67,6 +72,15 @@ public class StorageMenu {
 
   public void open(ServerPlayerEntity executer, UUID targetUUID) {
     boolean isOwner = executer.getUuid().equals(targetUUID);
+    StorageMenuProvider customProvider = CobbleUtilsUIRegistry.getStorageMenu();
+    if (customProvider != null) {
+      CobbleUtils.runAsync(() -> {
+        List<StorageEntryView> entries = StorageActionService.getEntries(targetUUID);
+        StorageMenuRequest request = new StorageMenuRequest(executer, targetUUID, isOwner, title, entries);
+        CobbleUtils.server.execute(() -> customProvider.openStorage(request));
+      });
+      return;
+    }
     CobbleUtils.runAsync(() -> {
       // Invalidate cache to ensure fresh data
       DataBaseFactory.dataBaseUsers.invalidateUser(targetUUID);

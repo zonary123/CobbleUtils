@@ -15,6 +15,11 @@ import com.kingpixel.cobbleutils.Model.PanelsConfig;
 import com.kingpixel.cobbleutils.Model.PokemonBlackList;
 import com.kingpixel.cobbleutils.Model.Rectangle;
 import com.kingpixel.cobbleutils.action.PokemonButtonAction;
+import com.kingpixel.cobbleutils.api.ui.CobbleUtilsUIRegistry;
+import com.kingpixel.cobbleutils.api.ui.PokemonSelectorMenuProvider;
+import com.kingpixel.cobbleutils.api.ui.PokemonSelectorMode;
+import com.kingpixel.cobbleutils.api.ui.PokemonSelectorRequest;
+import com.kingpixel.cobbleutils.api.ui.PokemonSelectorSlot;
 import com.kingpixel.cobbleutils.ui.builds.PartyPcMenuBuilder;
 import com.kingpixel.cobbleutils.util.AdventureTranslator;
 import com.kingpixel.cobbleutils.util.PokemonUtils;
@@ -153,6 +158,10 @@ public class PartyPcMenu {
         }
       }
     }
+    if (CobbleUtilsUIRegistry.hasCustomPokemonSelector()) {
+      dispatchToCustomSelector(builder, PokemonSelectorMode.PC, pos, pokemons);
+      return;
+    }
     int maxSize = pokemons.size();
     if (maxSize == 0) return;
     List<Pokemon> finalPokemons = pokemons;
@@ -195,6 +204,17 @@ public class PartyPcMenu {
 
   public void openParty(PartyPcMenuBuilder builder) {
     if (isOnCooldown(builder.getPlayer())) return;
+    if (CobbleUtilsUIRegistry.hasCustomPokemonSelector()) {
+      List<Pokemon> pcPokemons = new ArrayList<>();
+      var pc = Cobblemon.INSTANCE.getStorage().getPC(builder.getPlayer());
+      for (Pokemon pokemon : pc) {
+        if (pokemon != null && !isBanned(pokemon, builder)) {
+          pcPokemons.add(pokemon);
+        }
+      }
+      dispatchToCustomSelector(builder, PokemonSelectorMode.PARTY, 0, pcPokemons);
+      return;
+    }
     CobbleUtils.runAsync(() -> {
       long startTime = System.currentTimeMillis();
       ChestTemplate template = ChestTemplate
@@ -233,6 +253,81 @@ public class PartyPcMenu {
         CobbleUtils.LOGGER_RAW.info("Time taken to open Party menu: " + (endTime - startTime) + "ms");
       }
     });
+  }
+
+  private void dispatchToCustomSelector(PartyPcMenuBuilder builder, PokemonSelectorMode mode, int startPos,
+                                        List<Pokemon> pcPokemons) {
+    PokemonSelectorMenuProvider provider = CobbleUtilsUIRegistry.getPokemonSelector();
+    if (provider == null) return;
+
+    CobbleUtils.runAsync(() -> {
+      var party = Cobblemon.INSTANCE.getStorage().getParty(builder.getPlayer());
+      List<PokemonSelectorSlot> partySlots = new ArrayList<>(slotsParty.length);
+      for (int i = 0; i < slotsParty.length; i++) {
+        Pokemon pokemon = party.get(i);
+        partySlots.add(buildSelectorSlot(i, pokemon, builder));
+      }
+
+      List<PokemonSelectorSlot> pcSlots = new ArrayList<>();
+      if (pcPokemons != null) {
+        for (int i = 0; i < pcPokemons.size(); i++) {
+          pcSlots.add(buildSelectorSlot(i, pcPokemons.get(i), builder));
+        }
+      }
+
+      var pokemonAction = builder.getPokemonAction();
+      var closeAction = builder.getCloseAction();
+
+      PokemonSelectorRequest request = new PokemonSelectorRequest(
+        builder.getPlayer(),
+        mode,
+        startPos,
+        titleParty,
+        titlePc,
+        partySlots,
+        pcSlots,
+        builder.getConfirmMenu() != null,
+        (player, pokemon) -> {
+          if (pokemonAction != null) {
+            pokemonAction.accept(new PokemonButtonAction(player, pokemon));
+          }
+        },
+        player -> {
+          if (closeAction != null) {
+            closeAction.accept(null);
+          }
+        }
+      );
+
+      CobbleUtils.server.execute(() -> provider.openSelector(request));
+    });
+  }
+
+  private PokemonSelectorSlot buildSelectorSlot(int slotIndex, Pokemon pokemon, PartyPcMenuBuilder builder) {
+    boolean allowed = pokemon != null && !isBanned(pokemon, builder);
+    if (!allowed) {
+      ItemModel noPokemonItem = new ItemModel(CobbleUtils.language.getItemNoPokemon());
+      if (slotIndex >= 0 && slotIndex < customModelDataParty.length && customModelDataParty[slotIndex] != 0) {
+        noPokemonItem.setCustomModelData(customModelDataParty[slotIndex]);
+      }
+      return new PokemonSelectorSlot(slotIndex, pokemon, false, noPokemonItem.getItemStack(), "", List.of());
+    }
+
+    List<String> lore;
+    if (builder.getLorePokemon() != null) {
+      lore = new ArrayList<>(PokemonUtils.replace(builder.getLorePokemon(), pokemon));
+      if (builder.getLoreModifier() != null) {
+        builder.getLoreModifier().accept(pokemon, lore);
+      }
+    } else {
+      lore = PokemonUtils.replaceLore(pokemon);
+    }
+
+    ItemStack displayStack = builder.getItemStackProvider() != null
+      ? builder.getItemStackProvider().apply(pokemon)
+      : PokemonItem.from(pokemon);
+    String displayName = PokemonUtils.replace(pokemon);
+    return new PokemonSelectorSlot(slotIndex, pokemon, true, displayStack, displayName, lore);
   }
 
   private static final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();

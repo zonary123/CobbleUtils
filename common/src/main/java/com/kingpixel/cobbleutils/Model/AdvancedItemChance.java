@@ -14,6 +14,10 @@ import com.kingpixel.cobbleutils.CobbleUtils;
 import com.kingpixel.cobbleutils.Model.Animations.core.AnimationQueue;
 import com.kingpixel.cobbleutils.Model.Animations.core.Animations;
 import com.kingpixel.cobbleutils.api.PermissionApi;
+import com.kingpixel.cobbleutils.api.ui.CobbleUtilsUIRegistry;
+import com.kingpixel.cobbleutils.api.ui.RewardEntryView;
+import com.kingpixel.cobbleutils.api.ui.RewardsPreviewMenuProvider;
+import com.kingpixel.cobbleutils.api.ui.RewardsPreviewRequest;
 import com.kingpixel.cobbleutils.command.suggests.CobbleUtilsSuggests;
 import com.kingpixel.cobbleutils.config.AdvancedRewardsConfig;
 import com.kingpixel.cobbleutils.database.DataBaseFactory;
@@ -338,6 +342,24 @@ public class AdvancedItemChance {
       finish = this;
     }
 
+    RewardsPreviewMenuProvider customProvider = CobbleUtilsUIRegistry.getRewardsPreview();
+    if (customProvider != null) {
+      List<RewardEntryView> entries = finish.buildRewardEntryViews(player);
+      String resolvedTitle = title == null || title.isEmpty() ? CobbleUtils.language.getTitleLoot() : title;
+      RewardsPreviewRequest request = new RewardsPreviewRequest(
+        player,
+        finish.getId(),
+        resolvedTitle,
+        finish.getAmountReward(player),
+        giveAll,
+        entries,
+        p -> {
+        }
+      );
+      CobbleUtils.server.execute(() -> customProvider.openRewardsPreview(request));
+      return;
+    }
+
 
     PanelsConfig.applyConfig(template, CobbleUtils.language.getAdvancedRewardsGUI().getPanels());
     Rectangle rectangle = new Rectangle(1, 1, 4, 7);
@@ -385,6 +407,47 @@ public class AdvancedItemChance {
     GooeyPage page = PaginationHelper.createPagesFromPlaceholders(template, buttons, linkedPageBuilder);
 
     CobbleUtils.server.execute(() -> UIManager.openUIForcefully(player, page));
+  }
+
+  public List<RewardEntryView> buildRewardEntryViews(ServerPlayerEntity player) {
+    List<RewardEntryView> views = new ArrayList<>();
+    if (lootTable == null) {
+      return views;
+    }
+
+    double totalWeight = 0;
+    List<ItemChance> itemChances = getList(player);
+    for (ItemChance item : itemChances) {
+      totalWeight += item.getChance();
+    }
+
+    for (Map.Entry<String, List<ItemChance>> entry : lootTable.entrySet()) {
+      String permission = entry.getKey();
+      List<ItemChance> chances = entry.getValue();
+      if (chances == null) continue;
+
+      boolean hasPermission = PermissionApi.hasPermission(player, permission, 2);
+      for (ItemChance itemChance : chances) {
+        double weight = hasPermission ? itemChance.getChance() : 0.0;
+        double percentage = totalWeight > 0 ? (weight / totalWeight) * 100 : 0;
+        String name = itemChance.getDisplayname() != null ? itemChance.getDisplayname() : itemChance.getTitle();
+
+        List<String> lore = new ArrayList<>(CobbleUtils.language.getLorechance());
+        if (giveAll) {
+          lore.removeIf(s -> s.contains("%chance%"));
+        } else {
+          lore.replaceAll(s -> s.replace("%chance%", String.format("%.2f", percentage)));
+        }
+        if (!hasPermission) {
+          lore.add(CobbleUtils.language.getMessagePermissionRewards()
+            .replace("%permission%", permission));
+        }
+
+        views.add(new RewardEntryView(permission, hasPermission, weight, percentage, name, lore, getDisplay(itemChance)));
+      }
+    }
+
+    return views;
   }
 
   public List<Button> getButtons(ServerPlayerEntity player, AdvancedItemChance finish) {

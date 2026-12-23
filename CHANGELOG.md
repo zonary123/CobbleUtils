@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.15] - 2026-12-23
+
+### Added
+
+- **Custom Menu Compatibility Across Mods**: Companion mods and custom user interface systems (such as custom phones, panels, or native client screens) can now replace CobbleUtils' default chest menus for selecting Pokémon from your party or PC, confirming actions, previewing loot and reward pools, and claiming pending rewards from storage.
+- **Full Backwards Compatibility**: If no custom interface mod is installed, all menus continue to work exactly as before with no configuration changes required.
+
 ## [1.3.14] - 2026-12-22
 
 ### Added
