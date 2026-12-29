@@ -208,6 +208,9 @@ public abstract class LuckPermsUtil {
 
     User user = userManager.getUser(player.getUuid());
     if (user == null) {
+      if (CobbleUtils.server != null && CobbleUtils.server.isOnThread()) {
+        return source.hasPermissionLevel(level == 4 ? 2 : level);
+      }
       user = userManager.loadUser(player.getUuid()).join();
       if (user == null) {
         CobbleUtils.LOGGER_RAW.error("User not found in LuckPerms");
@@ -240,13 +243,13 @@ public abstract class LuckPermsUtil {
 
   public static boolean checkPermission(ServerPlayerEntity player, String permission) {
     setup();
+    if (player == null) return false;
     if (permission == null || permission.isEmpty()) return true;
     return switch (PERMISSION_TYPE) {
       case LUCKPERMS, BUKKIT_PERMISSION_API ->
         checkLuckPermsPermission(player.getCommandSource(), List.of(permission), 2);
       case FABRIC_PERMISSIONS_API -> Permissions.require(permission, 2).test(player.getCommandSource());
       case FTB_RANKS -> {
-        if (player == null) yield false;
         var value = FTBRanksAPI.getPermissionValue(player, permission);
         if (value.asBoolean().orElse(false)) yield true;
         Optional<Number> num = value.asNumber();
@@ -301,6 +304,9 @@ public abstract class LuckPermsUtil {
 
         User user = userManager.getUser(player.getUuid());
         if (user == null) {
+          if (CobbleUtils.server != null && CobbleUtils.server.isOnThread()) {
+            yield player.hasPermissionLevel(level == 4 ? 2 : level);
+          }
           user = userManager.loadUser(player.getUuid()).join();
           if (user == null) {
             CobbleUtils.LOGGER_RAW.error("User not found in LuckPerms");
@@ -470,13 +476,14 @@ public abstract class LuckPermsUtil {
     if (player == null || prefix == null || prefix.isEmpty()) return Collections.emptyList();
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return Collections.emptyList();
+    String lowerPrefix = prefix.toLowerCase(Locale.ROOT);
     long now = System.currentTimeMillis();
     Map<String, PermissionNodeInfo> bestByKey = new HashMap<>();
     for (Node node : nodes) {
       if (!node.getValue() || node.getType() != NodeType.META) continue;
       MetaNode metaNode = NodeType.META.cast(node);
       String key = metaNode.getMetaKey();
-      if (key == null || !key.startsWith(prefix)) continue;
+      if (key == null || !key.toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) continue;
       long expiry = extractExpiryMillis(node, now);
       if (expiry == 0L) continue;
       PermissionNodeInfo candidate = new PermissionNodeInfo(key, metaNode.getMetaValue(), expiry);
@@ -500,13 +507,14 @@ public abstract class LuckPermsUtil {
     if (player == null || prefix == null || prefix.isEmpty()) return Optional.empty();
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return Optional.empty();
+    String lowerPrefix = prefix.toLowerCase(Locale.ROOT);
     long now = System.currentTimeMillis();
     Set<String> deniedKeys = collectDeniedKeys(nodes, now);
     PermissionNodeInfo best = null;
     for (Node node : nodes) {
       if (!node.getValue()) continue;
       String key = node.getKey();
-      if (key == null || !key.startsWith(prefix) || key.length() <= prefix.length()) continue;
+      if (key == null || key.length() <= prefix.length() || !key.toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) continue;
       if (deniedKeys.contains(key.toLowerCase(Locale.ROOT))) continue;
       String suffix = key.substring(prefix.length());
       double parsed = parseFiniteDouble(suffix);
@@ -534,6 +542,7 @@ public abstract class LuckPermsUtil {
     if (player == null || prefix == null || prefix.isEmpty()) return Collections.emptyMap();
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return Collections.emptyMap();
+    String lowerPrefix = prefix.toLowerCase(Locale.ROOT);
     long now = System.currentTimeMillis();
     Set<String> deniedKeys = collectDeniedKeys(nodes, now);
     Map<String, PermissionNodeInfo> bestById = new HashMap<>();
@@ -541,7 +550,7 @@ public abstract class LuckPermsUtil {
     for (Node node : nodes) {
       if (!node.getValue()) continue;
       String key = node.getKey();
-      if (key == null || !key.startsWith(prefix) || key.length() <= prefixLen) continue;
+      if (key == null || key.length() <= prefixLen || !key.toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) continue;
       if (deniedKeys.contains(key.toLowerCase(Locale.ROOT))) continue;
       String remainder = key.substring(prefixLen);
       int dotIndex = remainder.indexOf('.');
@@ -573,6 +582,7 @@ public abstract class LuckPermsUtil {
     if (player == null || prefix == null || prefix.isEmpty()) return Collections.emptyMap();
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return Collections.emptyMap();
+    String lowerPrefix = prefix.toLowerCase(Locale.ROOT);
     long now = System.currentTimeMillis();
     Set<String> deniedKeys = collectDeniedKeys(nodes, now);
     Map<String, PermissionNodeInfo> bestById = new HashMap<>();
@@ -585,12 +595,12 @@ public abstract class LuckPermsUtil {
       if (node.getType() == NodeType.META) {
         MetaNode metaNode = NodeType.META.cast(node);
         rawKey = metaNode.getMetaKey();
-        if (rawKey == null || !rawKey.startsWith(prefix) || rawKey.length() <= prefixLen) continue;
+        if (rawKey == null || rawKey.length() <= prefixLen || !rawKey.toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) continue;
         id = rawKey.substring(prefixLen).toLowerCase(Locale.ROOT);
         rawValue = metaNode.getMetaValue();
       } else {
         rawKey = node.getKey();
-        if (rawKey == null || !rawKey.startsWith(prefix) || rawKey.length() <= prefixLen) continue;
+        if (rawKey == null || rawKey.length() <= prefixLen || !rawKey.toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) continue;
         if (deniedKeys.contains(rawKey.toLowerCase(Locale.ROOT))) continue;
         String remainder = rawKey.substring(prefixLen);
         int dotIndex = remainder.indexOf('.');
@@ -634,10 +644,21 @@ public abstract class LuckPermsUtil {
     User user = resolveLuckPermsUser(playerUuid);
     if (user == null) return Collections.emptyList();
     Collection<Node> resolved = Collections.unmodifiableList(
-      new ArrayList<>(user.resolveInheritedNodes(QueryOptions.defaultContextualOptions()))
+      new ArrayList<>(user.resolveInheritedNodes(resolveQueryOptions(user)))
     );
     inheritedNodesCache.put(playerUuid, resolved);
     return resolved;
+  }
+
+  private static QueryOptions resolveQueryOptions(User user) {
+    if (luckPermsApi != null && user != null) {
+      try {
+        Optional<QueryOptions> active = luckPermsApi.getContextManager().getQueryOptions(user);
+        if (active.isPresent()) return active.get();
+      } catch (Exception | NoClassDefFoundError ignored) {
+      }
+    }
+    return QueryOptions.defaultContextualOptions();
   }
 
   private static double parseFiniteDouble(String raw) {
