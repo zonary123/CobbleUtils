@@ -17,6 +17,7 @@ import net.luckperms.api.node.Node;
 import net.luckperms.api.node.NodeType;
 import net.luckperms.api.node.types.MetaNode;
 import net.luckperms.api.query.QueryOptions;
+import net.luckperms.api.util.Tristate;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.bukkit.Bukkit;
@@ -28,10 +29,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Data
@@ -211,15 +214,22 @@ public abstract class LuckPermsUtil {
         return false;
       }
     }
-    boolean hasPermission = false;
-    for (String permission : permissions) {
-      if (permission == null || permission.isEmpty()) return true;
-      if (user.getCachedData().getPermissionData().checkPermission(permission).asBoolean()) {
-        hasPermission = true;
-      }
-    }
-    if (hasPermission) return true;
+    Tristate decision = evaluateLuckPermsPermissions(user, permissions);
+    if (decision != Tristate.UNDEFINED) return decision.asBoolean();
     return source.hasPermissionLevel(level == 4 ? 2 : level);
+  }
+
+  private static Tristate evaluateLuckPermsPermissions(User user, List<String> permissions) {
+    if (permissions == null || permissions.isEmpty()) return Tristate.TRUE;
+    var permData = user.getCachedData().getPermissionData();
+    boolean explicitlyDenied = false;
+    for (String permission : permissions) {
+      if (permission == null || permission.isEmpty()) return Tristate.TRUE;
+      Tristate result = permData.checkPermission(permission);
+      if (result == Tristate.TRUE) return Tristate.TRUE;
+      if (result == Tristate.FALSE) explicitlyDenied = true;
+    }
+    return explicitlyDenied ? Tristate.FALSE : Tristate.UNDEFINED;
   }
 
 
@@ -297,15 +307,8 @@ public abstract class LuckPermsUtil {
             yield false;
           }
         }
-        boolean hasPermission = false;
-        for (String permission : permissions) {
-          if (permission == null || permission.isEmpty()) yield true;
-          if (user.getCachedData().getPermissionData().checkPermission(permission).asBoolean()) {
-            hasPermission = true;
-            break;
-          }
-        }
-        if (hasPermission) yield true;
+        Tristate decision = evaluateLuckPermsPermissions(user, permissions);
+        if (decision != Tristate.UNDEFINED) yield decision.asBoolean();
         yield player.hasPermissionLevel(level == 4 ? 2 : level);
       }
       case FABRIC_PERMISSIONS_API -> {
@@ -408,6 +411,8 @@ public abstract class LuckPermsUtil {
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return 0L;
     long now = System.currentTimeMillis();
+    Set<String> deniedKeys = collectDeniedKeys(nodes, now);
+    if (deniedKeys.contains(permission.toLowerCase(Locale.ROOT))) return 0L;
     long bestExpiry = 0L;
     boolean found = false;
     for (Node node : nodes) {
@@ -496,11 +501,13 @@ public abstract class LuckPermsUtil {
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return Optional.empty();
     long now = System.currentTimeMillis();
+    Set<String> deniedKeys = collectDeniedKeys(nodes, now);
     PermissionNodeInfo best = null;
     for (Node node : nodes) {
       if (!node.getValue()) continue;
       String key = node.getKey();
       if (key == null || !key.startsWith(prefix) || key.length() <= prefix.length()) continue;
+      if (deniedKeys.contains(key.toLowerCase(Locale.ROOT))) continue;
       String suffix = key.substring(prefix.length());
       double parsed = parseFiniteDouble(suffix);
       if (Double.isNaN(parsed)) continue;
@@ -528,12 +535,14 @@ public abstract class LuckPermsUtil {
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return Collections.emptyMap();
     long now = System.currentTimeMillis();
+    Set<String> deniedKeys = collectDeniedKeys(nodes, now);
     Map<String, PermissionNodeInfo> bestById = new HashMap<>();
     int prefixLen = prefix.length();
     for (Node node : nodes) {
       if (!node.getValue()) continue;
       String key = node.getKey();
       if (key == null || !key.startsWith(prefix) || key.length() <= prefixLen) continue;
+      if (deniedKeys.contains(key.toLowerCase(Locale.ROOT))) continue;
       String remainder = key.substring(prefixLen);
       int dotIndex = remainder.indexOf('.');
       if (dotIndex <= 0 || dotIndex >= remainder.length() - 1) continue;
@@ -565,6 +574,7 @@ public abstract class LuckPermsUtil {
     Collection<Node> nodes = getCachedInheritedNodes(player.getUuid());
     if (nodes.isEmpty()) return Collections.emptyMap();
     long now = System.currentTimeMillis();
+    Set<String> deniedKeys = collectDeniedKeys(nodes, now);
     Map<String, PermissionNodeInfo> bestById = new HashMap<>();
     int prefixLen = prefix.length();
     for (Node node : nodes) {
@@ -581,6 +591,7 @@ public abstract class LuckPermsUtil {
       } else {
         rawKey = node.getKey();
         if (rawKey == null || !rawKey.startsWith(prefix) || rawKey.length() <= prefixLen) continue;
+        if (deniedKeys.contains(rawKey.toLowerCase(Locale.ROOT))) continue;
         String remainder = rawKey.substring(prefixLen);
         int dotIndex = remainder.indexOf('.');
         if (dotIndex <= 0 || dotIndex >= remainder.length() - 1) continue;
@@ -597,6 +608,19 @@ public abstract class LuckPermsUtil {
       }
     }
     return bestById.isEmpty() ? Collections.emptyMap() : bestById;
+  }
+
+  private static Set<String> collectDeniedKeys(Collection<Node> nodes, long nowMillis) {
+    Set<String> denied = null;
+    for (Node node : nodes) {
+      if (node.getValue() || node.getType() == NodeType.META) continue;
+      if (extractExpiryMillis(node, nowMillis) == 0L) continue;
+      String key = node.getKey();
+      if (key == null || key.isEmpty()) continue;
+      if (denied == null) denied = new HashSet<>();
+      denied.add(key.toLowerCase(Locale.ROOT));
+    }
+    return denied == null ? Collections.emptySet() : denied;
   }
 
   private static Collection<Node> getCachedInheritedNodes(UUID playerUuid) {
