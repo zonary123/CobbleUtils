@@ -39,14 +39,12 @@ import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.InteractionEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.PlayerEvent;
-import dev.architectury.injectables.targets.ArchitecturyTarget;
+import dev.architectury.platform.Mod;
 import dev.architectury.platform.Platform;
 import lombok.Getter;
 import lombok.Setter;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
-import net.fabricmc.loader.api.metadata.Person;
 import net.minecraft.command.CommandRegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import org.apache.logging.log4j.Logger;
@@ -180,27 +178,41 @@ public class CobbleUtils {
     String finalVersion = version;
     String finalName = identifier;
     String authors = "Zonary123";
-    if ("fabric".equals(ArchitecturyTarget.getCurrentTarget())) {
-      ModContainer mod = FabricLoader.getInstance().getAllMods()
-          .stream()
-          .filter(m -> m.getMetadata().getId().equals(identifier) ||
-              m.getMetadata().getName().equals(identifier))
-          .findFirst()
-          .orElse(null);
-      if (mod != null) {
-        finalVersion = mod.getMetadata().getVersion().getFriendlyString();
-        finalName = mod.getMetadata().getName();
-        authors = String.join(", ", mod.getMetadata().getAuthors().stream().map(Person::getName).toList());
+
+    Mod mod = Platform.getMods().stream()
+      .filter(m -> m.getModId().equalsIgnoreCase(identifier) || m.getName().equalsIgnoreCase(identifier))
+      .findFirst()
+      .orElse(null);
+
+    if (mod != null) {
+      if (mod.getVersion() != null && !mod.getVersion().isBlank()) {
+        finalVersion = mod.getVersion();
+      }
+      if (mod.getName() != null && !mod.getName().isBlank()) {
+        finalName = mod.getName();
+      }
+      if (mod.getAuthors() != null && !mod.getAuthors().isEmpty()) {
+        authors = String.join(", ", mod.getAuthors());
       }
     }
+
+    if (finalVersion == null || finalVersion.isBlank()) {
+      finalVersion = "unknown";
+    }
+
+    String website = (github != null && (github.startsWith("http://") || github.startsWith("https://")))
+      ? github
+      : "https://github.com/Zonary123/" + github;
+    String support = website.endsWith("/") ? website + "issues" : website + "/issues";
+
     LOGGER_RAW.info("§e+-------------------------------+");
     LOGGER_RAW.info("§e| §6" + finalName);
     LOGGER_RAW.info("§e+-------------------------------+");
     LOGGER_RAW.info("§e| §6Version: §e" + finalVersion);
     LOGGER_RAW.info("§e| §6Author: §e" + authors);
-    LOGGER_RAW.info("§e| §6Website: §9https://github.com/Zonary123/" + github);
+    LOGGER_RAW.info("§e| §6Website: §9" + website);
     LOGGER_RAW.info("§e| §6Discord: §9https://discord.com/invite/fKNc7FnXpa");
-    LOGGER_RAW.info("§e| §6Support: §9https://github.com/Zonary123/" + github + "/issues");
+    LOGGER_RAW.info("§e| §6Support: §9" + support);
     LOGGER_RAW.info("§e| §6Donate: §9https://ko-fi.com/zonary123");
     LOGGER_RAW.info("§e+-------------------------------+");
   }

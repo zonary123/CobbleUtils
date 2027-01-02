@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.16] - 2027-01-02
+
+### Added
+
+- **Faster Permission Checks & Temporary Permission Support**: Added cached permission lookups and support for reading permission expiration times and extra metadata across compatible mods (such as UltraBoosters).
+
+### Fixed
+
+- **More Accurate LuckPerms Permission Handling**: Negated permissions (including inherited denials), server context filters, and case-insensitive prefix matching are now respected properly.
+- **Smoother Server Performance**: Prevented permission lookups from stalling the main server thread.
+- **Multi-Platform Mod Info Banner**: Updated startup mod banner detection to work reliably on both Fabric and NeoForge and properly format full website/support links.
+
 ## [1.3.15] - 2026-12-23
 
 ### Added
